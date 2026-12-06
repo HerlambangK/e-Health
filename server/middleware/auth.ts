@@ -34,6 +34,7 @@ function mapResource(pathname: string): Resource | null {
 	if (pathname.startsWith('/api/iot')) return 'iot';
 	if (pathname.startsWith('/api/network')) return 'network';
 	if (pathname.startsWith('/api/cctv')) return 'cctv';
+	if (pathname.startsWith('/api/cbt')) return 'cbt';
 	if (
 		pathname.startsWith('/api/profile') ||
 		pathname.startsWith('/api/user/profile')

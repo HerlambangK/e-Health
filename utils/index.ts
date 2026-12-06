@@ -187,6 +187,12 @@ export const accountNavigationLinks = [
 		roles: ['admin', 'doctor', 'receptionist'],
 	},
 	{
+		name: 'CBT & CAT CPNS',
+		href: '/cbt',
+		icon: 'heroicons:academic-cap',
+		roles: ['admin', 'doctor', 'nurse', 'receptionist', 'billing', 'pharmacist', 'patient'],
+	},
+	{
 		name: 'Pengaturan',
 		href: '/settings',
 		icon: 'heroicons:cog-6-tooth',

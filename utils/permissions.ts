@@ -33,6 +33,7 @@ export type Resource =
 	| 'iot'
 	| 'network'
 	| 'cctv'
+	| 'cbt'
 	| 'profile';
 
 export type Action = 'create' | 'read' | 'update' | 'delete';
@@ -66,6 +67,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: allActions,
 		network: allActions,
 		cctv: allActions,
+		cbt: allActions,
 		profile: allActions,
 	},
 	doctor: {
@@ -94,6 +96,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: ['read'],
 		network: ['read'],
 		cctv: ['read'],
+		cbt: ['read', 'create', 'update'],
 		profile: ['read', 'update'],
 	},
 	nurse: {
@@ -122,6 +125,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: ['read'],
 		network: ['read'],
 		cctv: ['read'],
+		cbt: ['read', 'create', 'update'],
 		profile: ['read', 'update'],
 	},
 	receptionist: {
@@ -150,6 +154,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: ['read', 'create'],
 		network: ['read'],
 		cctv: ['read'],
+		cbt: ['read', 'create', 'update'],
 		profile: ['read', 'update'],
 	},
 	pharmacist: {
@@ -178,6 +183,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: [],
 		network: [],
 		cctv: [],
+		cbt: ['read', 'create', 'update'],
 		profile: ['read', 'update'],
 	},
 	billing: {
@@ -206,6 +212,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: [],
 		network: [],
 		cctv: [],
+		cbt: ['read', 'create', 'update'],
 		profile: ['read', 'update'],
 	},
 	patient: {
@@ -234,6 +241,7 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		iot: [],
 		network: [],
 		cctv: [],
+		cbt: ['read', 'create', 'update'],
 		profile: ['read', 'update'],
 	},
 };
@@ -283,6 +291,10 @@ export const ROUTE_ACCESS: Array<{ pattern: RegExp; roles: Role[] }> = [
 	{
 		pattern: /^\/network-cctv/,
 		roles: ['admin', 'doctor', 'nurse', 'receptionist'],
+	},
+	{
+		pattern: /^\/cbt/,
+		roles: ['admin', 'doctor', 'nurse', 'receptionist', 'billing', 'pharmacist', 'patient'],
 	},
 	{ pattern: /^\/settings/, roles: ['admin'] },
 	{
