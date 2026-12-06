@@ -50,6 +50,7 @@
     "flowbite": "^2.2.0",
     "flowbite-vue": "^0.1.1",
     "h3-zod": "^0.5.3",
+    "hls.js": "^1.7.4",
     "html2pdf.js": "^0.10.1",
     "leaflet": "^1.9.4",
     "leaflet-routing-machine": "^3.2.12",

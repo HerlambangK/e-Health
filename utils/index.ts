@@ -143,6 +143,12 @@ export const accountNavigationLinks = [
 		icon: 'heroicons:chart-bar',
 		roles: ['admin', 'doctor', 'nurse'],
 	},
+	{
+		name: 'Network & CCTV',
+		href: '/network-cctv',
+		icon: 'heroicons:video-camera',
+		roles: ['admin', 'doctor', 'nurse', 'receptionist'],
+	},
 	// SIMPRS Features
 	{
 		name: 'Pendaftaran',

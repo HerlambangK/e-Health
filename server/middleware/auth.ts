@@ -32,6 +32,8 @@ function mapResource(pathname: string): Resource | null {
 	if (pathname.startsWith('/api/notifications')) return 'notifications';
 	if (pathname.startsWith('/api/settings')) return 'settings';
 	if (pathname.startsWith('/api/iot')) return 'iot';
+	if (pathname.startsWith('/api/network')) return 'network';
+	if (pathname.startsWith('/api/cctv')) return 'cctv';
 	if (
 		pathname.startsWith('/api/profile') ||
 		pathname.startsWith('/api/user/profile')
@@ -77,6 +79,14 @@ export default defineEventHandler(async (event) => {
 		return;
 	}
 
+	// Internal LAN Network Scanner Agent endpoint authenticates via signed Agent Token header inside handler
+	if (
+		pathname === '/api/network/agent/report' &&
+		event.node.req.headers['x-network-agent-token']
+	) {
+		return;
+	}
+
 	const session = await getServerSession(event);
 	if (!session) {
 		return sendApiError(event, 401, 'unauthorized', 'Unauthorized');
@@ -97,7 +107,10 @@ export default defineEventHandler(async (event) => {
 		return;
 	}
 
-	const action = mapAction(event.method);
+	const action =
+		pathname.endsWith('/whep') || pathname.endsWith('/stream')
+			? 'read'
+			: mapAction(event.method);
 
 	if (!hasPermission(role, resource, action)) {
 		return sendApiError(

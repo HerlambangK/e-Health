@@ -31,6 +31,8 @@ export type Resource =
 	| 'notifications'
 	| 'settings'
 	| 'iot'
+	| 'network'
+	| 'cctv'
 	| 'profile';
 
 export type Action = 'create' | 'read' | 'update' | 'delete';
@@ -62,6 +64,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: allActions,
 		settings: allActions,
 		iot: allActions,
+		network: allActions,
+		cctv: allActions,
 		profile: allActions,
 	},
 	doctor: {
@@ -88,6 +92,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: ['read', 'update'],
 		settings: [],
 		iot: ['read'],
+		network: ['read'],
+		cctv: ['read'],
 		profile: ['read', 'update'],
 	},
 	nurse: {
@@ -114,6 +120,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: ['read', 'update'],
 		settings: [],
 		iot: ['read'],
+		network: ['read'],
+		cctv: ['read'],
 		profile: ['read', 'update'],
 	},
 	receptionist: {
@@ -140,6 +148,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: ['read', 'update'],
 		settings: [],
 		iot: ['read', 'create'],
+		network: ['read'],
+		cctv: ['read'],
 		profile: ['read', 'update'],
 	},
 	pharmacist: {
@@ -166,6 +176,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: ['read', 'update'],
 		settings: [],
 		iot: [],
+		network: [],
+		cctv: [],
 		profile: ['read', 'update'],
 	},
 	billing: {
@@ -192,6 +204,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: ['read', 'update'],
 		settings: [],
 		iot: [],
+		network: [],
+		cctv: [],
 		profile: ['read', 'update'],
 	},
 	patient: {
@@ -218,6 +232,8 @@ export const ROLE_PERMISSIONS: Record<Role, Record<Resource, Action[]>> = {
 		notifications: ['read', 'update'],
 		settings: [],
 		iot: [],
+		network: [],
+		cctv: [],
 		profile: ['read', 'update'],
 	},
 };
@@ -264,6 +280,10 @@ export const ROUTE_ACCESS: Array<{ pattern: RegExp; roles: Role[] }> = [
 	{ pattern: /^\/farmasi/, roles: ['admin', 'pharmacist', 'nurse'] },
 	{ pattern: /^\/ranap/, roles: ['admin', 'doctor', 'nurse'] },
 	{ pattern: /^\/rujukan/, roles: ['admin', 'doctor', 'receptionist'] },
+	{
+		pattern: /^\/network-cctv/,
+		roles: ['admin', 'doctor', 'nurse', 'receptionist'],
+	},
 	{ pattern: /^\/settings/, roles: ['admin'] },
 	{
 		pattern: /^\/profile/,

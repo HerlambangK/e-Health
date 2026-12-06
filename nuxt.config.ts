@@ -141,6 +141,7 @@ export default defineNuxtConfig({
 		scheduledTasks: {
 			'*/30 * * * * *': ['satusehat-sync'],
 			'*/5 * * * *': ['retry-failed-sync'],
+			'*/2 * * * *': ['cctv-status'],
 			'0 2 * * *': ['bpjs-klaim'],
 			'0 8 1 * *': ['sinoap-laporan'],
 		},
