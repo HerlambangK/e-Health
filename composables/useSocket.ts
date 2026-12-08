@@ -11,7 +11,7 @@ export function useSocket() {
     socket.value = io({
       auth,
       query,
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionAttempts: 10,

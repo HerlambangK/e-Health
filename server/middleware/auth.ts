@@ -74,7 +74,8 @@ export default defineEventHandler(async (event) => {
 		pathname === '/api/iot/ping' ||
 		pathname === '/api/iot/sensor/telemetry' ||
 		pathname === '/api/iot/presensi/spec' ||
-		pathname === '/api/iot/sensor/spec';
+		pathname === '/api/iot/sensor/spec' ||
+		pathname === '/api/droidcam/ice-config';
 
 	if (isIotDeviceEndpoint) {
 		return;
