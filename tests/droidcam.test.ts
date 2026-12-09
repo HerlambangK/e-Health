@@ -6,6 +6,12 @@ import {
 	getFallbackResolutionChain,
 	sortHardwareCodecs,
 } from '../utils/droidcam-webrtc';
+import {
+	euclideanDistance,
+	findBestFaceMatch,
+	formatDetectedObjectLabel,
+	isValidFaceDescriptor,
+} from '../utils/face-recognition';
 
 describe('Web-Based DroidCam Room Registry & 1-to-1 Lock', () => {
 	it('allows 1 sender and 1 receiver per room and enforces role lock', () => {
@@ -87,5 +93,36 @@ describe('DroidCam WebRTC Constraints, Hardware Codecs & Dual-Mode ICE', () => {
 			iceServers: servers,
 			iceTransportPolicy: 'relay',
 		});
+	});
+});
+
+describe('AI Face Recognition Training Matcher & Object Label Helpers', () => {
+	it('validates 128-D descriptors and matches trained profiles accurately', () => {
+		const validVec = Array.from({ length: 128 }, (_, i) => (i === 0 ? 0.5 : 0.1));
+		expect(isValidFaceDescriptor(validVec)).toBe(true);
+		expect(isValidFaceDescriptor([0.1, 0.2])).toBe(false);
+
+		const probeNear = Array.from({ length: 128 }, (_, i) => (i === 0 ? 0.52 : 0.1));
+		const probeFar = Array.from({ length: 128 }, () => 0.9);
+		expect(euclideanDistance(validVec, probeNear)).toBeLessThan(0.1);
+
+		const matched = findBestFaceMatch(probeNear, [
+			{ label: 'Dr. Budi', roleTag: 'Dokter', descriptors: [validVec] },
+		]);
+		expect(matched.matched).toBe(true);
+		expect(matched.label).toBe('Dr. Budi');
+		expect(matched.confidencePercent).toBeGreaterThanOrEqual(90);
+
+		const unknown = findBestFaceMatch(probeFar, [
+			{ label: 'Dr. Budi', roleTag: 'Dokter', descriptors: [validVec] },
+		]);
+		expect(unknown.matched).toBe(false);
+		expect(unknown.label).toBe('Unknown');
+	});
+
+	it('formats COCO-SSD detected object classes into clear Indonesian + English labels', () => {
+		expect(formatDetectedObjectLabel('cell phone')).toBe('HP / Ponsel (cell phone)');
+		expect(formatDetectedObjectLabel('bottle')).toBe('Botol (bottle)');
+		expect(formatDetectedObjectLabel('laptop')).toBe('Laptop (laptop)');
 	});
 });

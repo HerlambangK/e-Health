@@ -8,22 +8,21 @@
 						<UIcon name="i-heroicons-video-camera" class="w-5 h-5" />
 					</div>
 					<div>
-						<h1 class="text-sm font-bold tracking-tight text-white">DroidCam Studio — HP Sender</h1>
+						<h1 class="text-sm font-bold tracking-tight text-white">DroidCam Studio — Camera Sender (HP)</h1>
 						<p class="text-[11px] text-slate-400">
 							Socket: <span :class="socketConnected ? 'text-emerald-400' : 'text-amber-400'">{{ socketConnected ? 'Terhubung' : 'Menghubungkan...' }}</span>
+							• Masukkan kode di <code class="text-emerald-400">/view</code>
 						</p>
 					</div>
 				</div>
 
-				<div class="flex items-center gap-2">
-					<span
-						class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
-						:class="statusPillClass"
-					>
-						<span class="w-2 h-2 rounded-full" :class="statusDotClass" />
-						{{ connectionStateLabel }}
-					</span>
-				</div>
+				<span
+					class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
+					:class="statusPillClass"
+				>
+					<span class="w-2 h-2 rounded-full" :class="statusDotClass" />
+					{{ connectionStateLabel }}
+				</span>
 			</div>
 		</header>
 
@@ -38,56 +37,58 @@
 					Kamera Membutuhkan HTTPS
 				</p>
 				<p class="text-[11px] text-amber-200/80 leading-relaxed">
-					Browser HP memblokir kamera di alamat HTTP non-localhost. Buka alamat ini via <strong>HTTPS</strong> (atau tunnel HTTPS) agar sensor kamera HP dapat diakses.
+					Browser HP memblokir kamera di alamat HTTP non-localhost. Buka halaman ini via <strong>HTTPS</strong> agar sensor kamera HP dapat diakses.
 				</p>
 			</div>
 
-			<!-- Room Pairing Card -->
+			<!-- Generated Room Code & QR Code (Issued by Camera / Streamer) -->
 			<section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl">
 				<div class="flex items-center justify-between">
-					<label class="text-xs font-semibold text-slate-300">Room ID / PIN 6-Digit</label>
-					<span v-if="isJoined" class="text-[11px] font-mono text-emerald-400">Room {{ roomIdInput }} Aktif</span>
+					<div>
+						<p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Kode Kamera Anda (Masukkan di Viewer / PC)</p>
+						<p class="text-3xl font-mono font-extrabold tracking-[0.24em] text-emerald-400 mt-0.5">
+							{{ roomId }}
+						</p>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<button
+							type="button"
+							class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700"
+							@click="regenerateRoom"
+						>
+							Kode Baru
+						</button>
+						<button
+							type="button"
+							class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-xs font-semibold text-emerald-300 border border-emerald-500/40"
+							@click="showQr = !showQr"
+						>
+							{{ showQr ? 'Tutup QR' : 'Tampilkan QR' }}
+						</button>
+					</div>
 				</div>
-				<div class="flex gap-2">
-					<input
-						v-model="roomIdInput"
-						type="text"
-						maxlength="8"
-						placeholder="PIN 6-Digit (mis: 482910)"
-						:disabled="isJoined"
-						class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 font-mono text-base tracking-[0.2em] uppercase focus:outline-none focus:border-emerald-500 disabled:opacity-60"
-					/>
-					<button
-						v-if="!isJoined"
-						type="button"
-						:disabled="connecting"
-						class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] disabled:opacity-50 text-white font-bold text-xs transition-all whitespace-nowrap shadow-lg shadow-emerald-600/20"
-						@click="connectToRoom"
-					>
-						{{ connecting ? 'Menghubungkan...' : 'Hubungkan' }}
-					</button>
-					<button
-						v-else
-						type="button"
-						class="px-4 py-2.5 rounded-xl bg-red-600/90 hover:bg-red-500 text-white font-bold text-xs transition-all whitespace-nowrap"
-						@click="disconnectFromRoom"
-					>
-						Putuskan
-					</button>
-				</div>
-				<div v-if="isJoined" class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-					<span>{{ actualResolutionText || 'Menunggu inisialisasi kamera...' }}</span>
-					<button
-						type="button"
-						class="text-emerald-400 hover:underline font-semibold"
-						@click="startPeerNegotiation"
-					>
-						Kirim Ulang Stream
-					</button>
+
+				<div v-if="showQr" class="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-center gap-4">
+					<div v-if="qrDataUrl" class="bg-white p-2.5 rounded-xl shrink-0">
+						<img :src="qrDataUrl" alt="QR Code untuk Viewer" class="w-32 h-32" />
+					</div>
+					<div class="space-y-2 text-xs flex-1 min-w-0">
+						<p class="text-slate-300 leading-relaxed">
+							Buka <strong class="text-white">/view</strong> di laptop/PC lalu masukkan kode <strong class="font-mono text-emerald-400">{{ roomId }}</strong> atau pindai QR ini.
+						</p>
+						<button
+							type="button"
+							class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 inline-flex items-center gap-1.5"
+							@click="copyViewerLink"
+						>
+							<UIcon name="i-heroicons-clipboard" class="w-3.5 h-3.5" />
+							Salin Link Viewer (/view)
+						</button>
+					</div>
 				</div>
 			</section>
 
-			<!-- Viewfinder Preview -->
+			<!-- Local Camera Preview -->
 			<section class="relative rounded-2xl overflow-hidden bg-black border border-slate-800 aspect-video shadow-2xl flex items-center justify-center">
 				<video
 					ref="localVideoRef"
@@ -98,27 +99,25 @@
 					:class="facingMode === 'user' ? '-scale-x-100' : ''"
 				/>
 
-				<!-- Empty state -->
 				<div
 					v-if="!hasLocalStream"
 					class="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-center p-6 gap-3"
 				>
-					<div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400">
+					<div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400">
 						<UIcon name="i-heroicons-camera" class="w-7 h-7" />
 					</div>
-					<p class="text-xs text-slate-400 max-w-xs">
-						Aktifkan kamera lokal atau langsung tekan <strong>Hubungkan</strong> untuk mulai streaming ke Monitor PC.
+					<p class="text-xs text-slate-300 max-w-xs">
+						Aktifkan kamera HP agar siap menayangkan stream saat Viewer memasukkan kode <strong>{{ roomId }}</strong>.
 					</p>
 					<button
 						type="button"
-						class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700"
-						@click="startLocalCamera"
+						class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20"
+						@click="startCameraAndPublish"
 					>
-						Aktifkan Preview Kamera
+						Aktifkan Kamera &amp; Siapkan Stream
 					</button>
 				</div>
 
-				<!-- Floating Telemetry Pill -->
 				<div
 					v-if="hasLocalStream"
 					class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-mono"
@@ -128,16 +127,16 @@
 				</div>
 			</section>
 
-			<!-- Quick Toggle Pills -->
+			<!-- Quick Controls -->
 			<section class="grid grid-cols-4 gap-2">
 				<button
 					type="button"
 					class="py-2.5 px-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 transition-all"
 					:class="hasLocalStream ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-[#0f172a] border-slate-800 text-slate-300'"
-					@click="startLocalCamera"
+					@click="startCameraAndPublish"
 				>
 					<UIcon name="i-heroicons-arrow-path" class="w-4 h-4" />
-					<span>{{ hasLocalStream ? 'Refresh' : 'Kamera' }}</span>
+					<span>{{ hasLocalStream ? 'Refresh' : 'Start Cam' }}</span>
 				</button>
 
 				<button
@@ -242,6 +241,7 @@
 </template>
 
 <script setup lang="ts">
+	import QRCode from 'qrcode';
 	import { io, type Socket } from 'socket.io-client';
 	import {
 		applyHardwareCodecPreference,
@@ -254,19 +254,19 @@
 	} from '~/utils/droidcam-webrtc';
 
 	definePageMeta({ layout: false });
-	useHead({ title: 'DroidCam Sender (/cam)' });
+	useHead({ title: 'DroidCam Camera Sender (/cam)' });
 
-	const route = useRoute();
 	const toast = useToast();
 
 	const localVideoRef = ref<HTMLVideoElement | null>(null);
 	const isSecureContextOk = ref(true);
 	const socketConnected = ref(false);
-	const roomIdInput = ref(String(route.query.room || '').toUpperCase());
-	const isJoined = ref(false);
-	const connecting = ref(false);
+	// Camera / Streamer ALWAYS generates the 6-digit pairing code
+	const roomId = ref(String(Math.floor(100000 + Math.random() * 900000)));
+	const qrDataUrl = ref('');
+	const showQr = ref(true);
 	const hasLocalStream = ref(false);
-	const connectionState = ref<'idle' | 'waiting_viewer' | 'connecting' | 'connected' | 'reconnecting'>('idle');
+	const connectionState = ref<'waiting_viewer' | 'connecting' | 'connected' | 'reconnecting'>('waiting_viewer');
 
 	const facingMode = ref<'environment' | 'user'>('environment');
 	const selectedDeviceId = ref('');
@@ -287,35 +287,57 @@
 	let iceServersCache: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 	let wakeLockSentinel: any = null;
 	let pendingCandidates: RTCIceCandidateInit[] = [];
+	let viewerJoined = false;
+
+	const viewerJoinUrl = computed(() => {
+		if (typeof window === 'undefined') return `/view?room=${roomId.value}`;
+		return `${window.location.origin}/view?room=${roomId.value}`;
+	});
 
 	const statusPillClass = computed(() => {
 		if (connectionState.value === 'connected') return 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
 		if (connectionState.value === 'reconnecting' || connectionState.value === 'connecting') return 'bg-amber-500/15 border-amber-500/40 text-amber-300';
-		if (connectionState.value === 'waiting_viewer') return 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300';
-		return 'bg-slate-800 border-slate-700 text-slate-300';
+		return 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300';
 	});
 
 	const statusDotClass = computed(() => {
 		if (connectionState.value === 'connected') return 'bg-emerald-400 animate-pulse';
 		if (connectionState.value === 'reconnecting' || connectionState.value === 'connecting') return 'bg-amber-400 animate-ping';
-		if (connectionState.value === 'waiting_viewer') return 'bg-cyan-400';
-		return 'bg-slate-400';
+		return 'bg-cyan-400';
 	});
 
 	const connectionStateLabel = computed(() => {
 		switch (connectionState.value) {
 			case 'connected':
 				return 'LIVE STREAMING';
-			case 'waiting_viewer':
-				return 'MENUNGGU PC';
 			case 'connecting':
 				return 'MENGHUBUNGKAN';
 			case 'reconnecting':
 				return 'RECONNECTING';
 			default:
-				return 'SIAP';
+				return 'SIAP (MENUNGGU VIEWER)';
 		}
 	});
+
+	async function updateQrCode() {
+		try {
+			qrDataUrl.value = await QRCode.toDataURL(viewerJoinUrl.value, {
+				width: 180,
+				margin: 1,
+			});
+		} catch {
+			qrDataUrl.value = '';
+		}
+	}
+
+	async function copyViewerLink() {
+		try {
+			await navigator.clipboard.writeText(viewerJoinUrl.value);
+			toast.add({ title: 'Link /view berhasil disalin', color: 'emerald' });
+		} catch {
+			toast.add({ title: viewerJoinUrl.value, color: 'gray' });
+		}
+	}
 
 	async function refreshCameraDevices() {
 		if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -395,10 +417,7 @@
 		localStream = acquired;
 		hasLocalStream.value = true;
 		if (usedPreset !== targetResolution.value) {
-			toast.add({
-				title: `Sensor fallback ke ${usedPreset.toUpperCase()}`,
-				color: 'amber',
-			});
+			toast.add({ title: `Sensor fallback ke ${usedPreset.toUpperCase()}`, color: 'amber' });
 		}
 
 		localStream.getAudioTracks().forEach((t) => {
@@ -422,6 +441,13 @@
 		await refreshCameraDevices();
 		await requestWakeLock();
 		return localStream;
+	}
+
+	async function startCameraAndPublish() {
+		const stream = await startLocalCamera();
+		if (stream && viewerJoined) {
+			await startPeerNegotiation();
+		}
 	}
 
 	async function restartLocalMedia() {
@@ -480,7 +506,7 @@
 		pc.onicecandidate = (ev) => {
 			if (ev.candidate && socket?.connected) {
 				socket.emit('droidcam:signal', {
-					roomId: roomIdInput.value,
+					roomId: roomId.value,
 					targetRole: 'receiver',
 					type: 'ice-candidate',
 					data: ev.candidate.toJSON(),
@@ -498,7 +524,7 @@
 			} else if (pc.connectionState === 'failed') {
 				connectionState.value = 'reconnecting';
 				setTimeout(() => {
-					if (isJoined.value) startPeerNegotiation();
+					if (viewerJoined) startPeerNegotiation();
 				}, 1500);
 			}
 		};
@@ -508,144 +534,116 @@
 		await applySenderAdaptiveBitrate(pc, targetResolution.value, Number(targetFps.value) === 60 ? 60 : 30);
 
 		socket.emit('droidcam:signal', {
-			roomId: roomIdInput.value,
+			roomId: roomId.value,
 			targetRole: 'receiver',
 			type: 'offer',
 			data: pc.localDescription,
 		});
 	}
 
-	function ensureSocketConnected(): Promise<Socket> {
-		if (socket?.connected) return Promise.resolve(socket);
-		return new Promise((resolve, reject) => {
-			if (!socket) {
-				// CRITICAL: polling first so Vite/Nuxt dev proxy upgrades cleanly
-				socket = io({ transports: ['polling', 'websocket'] });
-				socket.on('connect', () => {
-					socketConnected.value = true;
-					if (isJoined.value && roomIdInput.value) {
-						socket?.emit('droidcam:join', { roomId: roomIdInput.value, role: 'sender' });
-					}
-				});
-				socket.on('disconnect', () => {
-					socketConnected.value = false;
-				});
-				socket.on('droidcam:peer-joined', (ev: any) => {
-					if (ev?.role === 'receiver') startPeerNegotiation();
-				});
-				socket.on('droidcam:peer-left', (ev: any) => {
-					if (ev?.role === 'receiver') {
-						connectionState.value = 'waiting_viewer';
-						pc?.close();
-						pc = null;
-					}
-				});
-				socket.on('droidcam:signal', async (msg: any) => {
-					if (!pc) return;
-					if (msg.type === 'answer' && msg.data && pc.signalingState === 'have-local-offer') {
-						await pc.setRemoteDescription(new RTCSessionDescription(msg.data));
-						for (const c of pendingCandidates) {
-							await pc.addIceCandidate(new RTCIceCandidate(c));
-						}
-						pendingCandidates = [];
-					} else if (msg.type === 'ice-candidate' && msg.data) {
-						if (pc.remoteDescription) {
-							await pc.addIceCandidate(new RTCIceCandidate(msg.data));
-						} else {
-							pendingCandidates.push(msg.data);
-						}
-					} else if (msg.type === 'renegotiate') {
-						await startPeerNegotiation();
-					}
-				});
-			}
-
-			if (socket.connected) {
-				resolve(socket);
-				return;
-			}
-			const timer = setTimeout(() => reject(new Error('Socket timeout')), 8000);
-			socket.once('connect', () => {
-				clearTimeout(timer);
-				resolve(socket!);
-			});
-		});
-	}
-
-	async function connectToRoom() {
-		if (!roomIdInput.value.trim()) {
-			toast.add({ title: 'Masukkan Room ID 6-digit dari layar PC', color: 'amber' });
-			return;
-		}
-		connecting.value = true;
-		try {
-			if (!localStream) {
-				const s = await startLocalCamera();
-				if (!s) return;
-			}
-
-			try {
-				const iceRes: any = await $fetch('/api/droidcam/ice-config');
-				if (iceRes?.data?.iceServers) {
-					iceServersCache = iceRes.data.iceServers;
+	function joinSenderRoom() {
+		if (!socket?.connected) return;
+		socket.emit(
+			'droidcam:join',
+			{ roomId: roomId.value, role: 'sender' },
+			async (ack: any) => {
+				if (!ack?.ok) {
+					toast.add({
+						title: 'Kode sedang dipakai',
+						description: ack?.message,
+						color: 'amber',
+					});
+					return;
 				}
-			} catch {
-				// Use default STUN
-			}
-
-			const s = await ensureSocketConnected();
-			s.emit(
-				'droidcam:join',
-				{ roomId: roomIdInput.value, role: 'sender' },
-				(ack: any) => {
-					if (!ack?.ok) {
-						toast.add({
-							title: 'Gagal bergabung ke Room',
-							description: ack?.message || 'Room penuh atau tidak valid',
-							color: 'red',
-						});
-						return;
-					}
-					roomIdInput.value = ack.roomId;
-					isJoined.value = true;
-					if (ack.peerReady) {
-						startPeerNegotiation();
-					} else {
-						connectionState.value = 'waiting_viewer';
-					}
-				},
-			);
-		} catch (err: any) {
-			toast.add({ title: 'Gagal terhubung ke server signaling', description: err?.message, color: 'red' });
-		} finally {
-			connecting.value = false;
-		}
+				viewerJoined = Boolean(ack.peerReady);
+				if (viewerJoined) {
+					if (!localStream) await startLocalCamera();
+					if (localStream) await startPeerNegotiation();
+				}
+			},
+		);
 	}
 
-	function disconnectFromRoom() {
+	function regenerateRoom() {
 		socket?.emit('droidcam:leave');
 		pc?.close();
 		pc = null;
-		isJoined.value = false;
-		connectionState.value = 'idle';
+		viewerJoined = false;
+		connectionState.value = 'waiting_viewer';
+		roomId.value = String(Math.floor(100000 + Math.random() * 900000));
+		updateQrCode();
+		joinSenderRoom();
 	}
 
-	onMounted(() => {
+	onMounted(async () => {
 		isSecureContextOk.value = window.isSecureContext;
-		ensureSocketConnected().catch(() => {});
+		await updateQrCode();
+		try {
+			const iceRes: any = await $fetch('/api/droidcam/ice-config');
+			if (iceRes?.data?.iceServers) {
+				iceServersCache = iceRes.data.iceServers;
+			}
+		} catch {
+			// fallback default STUN
+		}
+
+		socket = io({ transports: ['polling', 'websocket'] });
+		socket.on('connect', () => {
+			socketConnected.value = true;
+			joinSenderRoom();
+		});
+		socket.on('disconnect', () => {
+			socketConnected.value = false;
+		});
+		socket.on('droidcam:peer-joined', async (ev: any) => {
+			if (ev?.role === 'receiver') {
+				viewerJoined = true;
+				if (!localStream) await startLocalCamera();
+				if (localStream) await startPeerNegotiation();
+			}
+		});
+		socket.on('droidcam:peer-left', (ev: any) => {
+			if (ev?.role === 'receiver') {
+				viewerJoined = false;
+				connectionState.value = 'waiting_viewer';
+				pc?.close();
+				pc = null;
+			}
+		});
+		socket.on('droidcam:signal', async (msg: any) => {
+			if (msg.type === 'answer' && msg.data && pc?.signalingState === 'have-local-offer') {
+				await pc.setRemoteDescription(new RTCSessionDescription(msg.data));
+				for (const c of pendingCandidates) {
+					await pc.addIceCandidate(new RTCIceCandidate(c));
+				}
+				pendingCandidates = [];
+			} else if (msg.type === 'ice-candidate' && msg.data && pc) {
+				if (pc.remoteDescription) {
+					await pc.addIceCandidate(new RTCIceCandidate(msg.data));
+				} else {
+					pendingCandidates.push(msg.data);
+				}
+			} else if (msg.type === 'renegotiate') {
+				viewerJoined = true;
+				if (!localStream) await startLocalCamera();
+				if (localStream) await startPeerNegotiation();
+			}
+		});
+
 		document.addEventListener('visibilitychange', () => {
 			if (!document.hidden && wakeLockDesired.value) {
 				requestWakeLock();
 			}
 		});
-		if (roomIdInput.value) {
-			connectToRoom();
-		}
+
+		// Attempt automatic local camera preview immediately on page load
+		await startLocalCamera();
 	});
 
 	onUnmounted(() => {
-		disconnectFromRoom();
+		socket?.emit('droidcam:leave');
 		socket?.disconnect();
+		pc?.close();
 		localStream?.getTracks().forEach((t) => t.stop());
 		wakeLockSentinel?.release?.().catch(() => {});
 	});
