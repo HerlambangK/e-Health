@@ -3,13 +3,13 @@
 		<!-- Top Compact Bar -->
 		<header class="sticky top-0 z-20 backdrop-blur-md bg-[#0b111d]/90 border-b border-slate-800/80 px-4 py-3">
 			<div class="max-w-xl mx-auto flex items-center justify-between gap-3">
-				<div class="flex items-center gap-2.5">
-					<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+				<div class="flex items-center gap-2.5 min-w-0">
+					<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
 						<UIcon name="i-heroicons-video-camera" class="w-5 h-5" />
 					</div>
-					<div>
-						<h1 class="text-sm font-bold tracking-tight text-white">DroidCam Studio — Camera Sender (HP)</h1>
-						<p class="text-[11px] text-slate-400">
+					<div class="min-w-0">
+						<h1 class="text-sm font-bold tracking-tight text-white truncate">DroidCam Studio — Camera &amp; AI (/cam)</h1>
+						<p class="text-[11px] text-slate-400 truncate">
 							Socket: <span :class="socketConnected ? 'text-emerald-400' : 'text-amber-400'">{{ socketConnected ? 'Terhubung' : 'Menghubungkan...' }}</span>
 							• Masukkan kode di <code class="text-emerald-400">/view</code>
 						</p>
@@ -17,7 +17,7 @@
 				</div>
 
 				<span
-					class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
+					class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0"
 					:class="statusPillClass"
 				>
 					<span class="w-2 h-2 rounded-full" :class="statusDotClass" />
@@ -43,14 +43,14 @@
 
 			<!-- Generated Room Code & QR Code (Issued by Camera / Streamer) -->
 			<section class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl">
-				<div class="flex items-center justify-between">
-					<div>
-						<p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Kode Kamera Anda (Masukkan di Viewer / PC)</p>
-						<p class="text-3xl font-mono font-extrabold tracking-[0.24em] text-emerald-400 mt-0.5">
+				<div class="flex items-center justify-between gap-3">
+					<div class="min-w-0">
+						<p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Kode Kamera Anda (Masukkan di Viewer)</p>
+						<p class="text-3xl font-mono font-extrabold tracking-[0.22em] text-emerald-400 mt-0.5">
 							{{ roomId }}
 						</p>
 					</div>
-					<div class="flex flex-col gap-1.5">
+					<div class="flex flex-col gap-1.5 shrink-0">
 						<button
 							type="button"
 							class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700"
@@ -70,11 +70,11 @@
 
 				<div v-if="showQr" class="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-center gap-4">
 					<div v-if="qrDataUrl" class="bg-white p-2.5 rounded-xl shrink-0">
-						<img :src="qrDataUrl" alt="QR Code untuk Viewer" class="w-32 h-32" />
+						<img :src="qrDataUrl" alt="QR Code untuk Viewer" class="w-28 h-28" />
 					</div>
 					<div class="space-y-2 text-xs flex-1 min-w-0">
 						<p class="text-slate-300 leading-relaxed">
-							Buka <strong class="text-white">/view</strong> di laptop/PC lalu masukkan kode <strong class="font-mono text-emerald-400">{{ roomId }}</strong> atau pindai QR ini.
+							Buka <strong class="text-white">/view</strong> di laptop lalu masukkan kode <strong class="font-mono text-emerald-400">{{ roomId }}</strong> atau pindai QR ini.
 						</p>
 						<button
 							type="button"
@@ -88,7 +88,7 @@
 				</div>
 			</section>
 
-			<!-- Local Camera Preview -->
+			<!-- Local Camera Preview + AI Bounding Box Canvas Overlay -->
 			<section class="relative rounded-2xl overflow-hidden bg-black border border-slate-800 aspect-video shadow-2xl flex items-center justify-center">
 				<video
 					ref="localVideoRef"
@@ -99,6 +99,12 @@
 					:class="facingMode === 'user' ? '-scale-x-100' : ''"
 				/>
 
+				<canvas
+					v-show="hasLocalStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value)"
+					ref="camOverlayCanvasRef"
+					class="absolute inset-0 w-full h-full object-contain pointer-events-none"
+				/>
+
 				<div
 					v-if="!hasLocalStream"
 					class="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-center p-6 gap-3"
@@ -107,7 +113,7 @@
 						<UIcon name="i-heroicons-camera" class="w-7 h-7" />
 					</div>
 					<p class="text-xs text-slate-300 max-w-xs">
-						Aktifkan kamera HP agar siap menayangkan stream saat Viewer memasukkan kode <strong>{{ roomId }}</strong>.
+						Aktifkan kamera agar preview, deteksi AI FaceJS/Benda, dan stream ke Viewer siap digunakan.
 					</p>
 					<button
 						type="button"
@@ -127,7 +133,74 @@
 				</div>
 			</section>
 
-			<!-- Quick Controls -->
+			<!-- AI Detection ON/OFF Switches right on /cam -->
+			<section class="grid grid-cols-2 gap-2.5">
+				<button
+					type="button"
+					class="py-3 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all"
+					:class="ai.aiFaceEnabled.value ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-lg shadow-emerald-500/10' : 'bg-[#0f172a] border-slate-800 text-slate-300 hover:bg-slate-800'"
+					@click="ai.toggleAiFace"
+				>
+					<UIcon name="i-heroicons-face-smile" class="w-4 h-4 shrink-0" />
+					<span>AI Wajah (FaceJS): {{ ai.loadingFaceModel.value ? 'Loading...' : ai.aiFaceEnabled.value ? 'ON' : 'OFF' }}</span>
+				</button>
+
+				<button
+					type="button"
+					class="py-3 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all"
+					:class="ai.aiObjectEnabled.value ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/10' : 'bg-[#0f172a] border-slate-800 text-slate-300 hover:bg-slate-800'"
+					@click="ai.toggleAiObject"
+				>
+					<UIcon name="i-heroicons-cube" class="w-4 h-4 shrink-0" />
+					<span>AI Benda: {{ ai.loadingObjectModel.value ? 'Loading...' : ai.aiObjectEnabled.value ? 'ON' : 'OFF' }}</span>
+				</button>
+			</section>
+
+			<!-- Live AI Detection Summary Chips on /cam -->
+			<section
+				v-if="ai.aiFaceEnabled.value || ai.aiObjectEnabled.value"
+				class="bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs"
+			>
+				<div class="flex items-center justify-between">
+					<span class="font-bold text-slate-200">Deteksi AI Live (/cam):</span>
+					<span class="text-[11px] font-mono text-slate-400">
+						Wajah: <strong class="text-emerald-400">{{ ai.detectedFacesList.value.length }}</strong> •
+						Benda: <strong class="text-cyan-400">{{ ai.detectedObjectsList.value.length }}</strong>
+					</span>
+				</div>
+				<div class="flex flex-wrap gap-1.5">
+					<span
+						v-for="(f, idx) in ai.detectedFacesList.value"
+						:key="`cf_${idx}`"
+						class="px-2.5 py-1 rounded-lg font-semibold border"
+						:class="f.matched ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300'"
+					>
+						{{ f.label }} ({{ f.matched ? `${f.confidencePercent}%` : 'Belum Dilatih' }}) {{ f.expression ? `• ${f.expression}` : '' }}
+					</span>
+					<span
+						v-for="(obj, idx) in ai.detectedObjectsList.value"
+						:key="`co_${idx}`"
+						class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 font-medium"
+					>
+						{{ obj.displayLabel }} ({{ obj.score }}%)
+					</span>
+					<span v-if="!ai.detectedFacesList.value.length && !ai.detectedObjectsList.value.length" class="text-slate-500">
+						Arahkan kamera ke wajah atau benda...
+					</span>
+				</div>
+			</section>
+
+			<!-- Face Model Training Panel right on /cam -->
+			<DroidcamFaceTrainingPanel
+				:profiles="ai.trainedProfiles.value"
+				:busy="ai.trainingBusy.value"
+				:stream-ready="hasLocalStream"
+				@capture-train="(p, done) => ai.captureAndTrainFromStream(p.label, p.roleTag).then(done)"
+				@upload-train="(p, done) => ai.trainFromUploadedFile(p.label, p.roleTag, p.file).then(done)"
+				@delete-profile="ai.deleteTrainedFace"
+			/>
+
+			<!-- Quick Camera Controls -->
 			<section class="grid grid-cols-4 gap-2">
 				<button
 					type="button"
@@ -243,6 +316,8 @@
 <script setup lang="ts">
 	import QRCode from 'qrcode';
 	import { io, type Socket } from 'socket.io-client';
+	import DroidcamFaceTrainingPanel from '~/components/droidcam/FaceTrainingPanel.vue';
+	import { useDroidcamAiVision } from '~/composables/useDroidcamAiVision';
 	import {
 		applyHardwareCodecPreference,
 		applySenderAdaptiveBitrate,
@@ -254,14 +329,14 @@
 	} from '~/utils/droidcam-webrtc';
 
 	definePageMeta({ layout: false });
-	useHead({ title: 'DroidCam Camera Sender (/cam)' });
+	useHead({ title: 'DroidCam Camera & AI (/cam)' });
 
 	const toast = useToast();
 
 	const localVideoRef = ref<HTMLVideoElement | null>(null);
+	const camOverlayCanvasRef = ref<HTMLCanvasElement | null>(null);
 	const isSecureContextOk = ref(true);
 	const socketConnected = ref(false);
-	// Camera / Streamer ALWAYS generates the 6-digit pairing code
 	const roomId = ref(String(Math.floor(100000 + Math.random() * 900000)));
 	const qrDataUrl = ref('');
 	const showQr = ref(true);
@@ -280,6 +355,13 @@
 	const wakeLockDesired = ref(true);
 	const wakeLockActive = ref(false);
 	const actualResolutionText = ref('');
+
+	const ai = useDroidcamAiVision({
+		getVideo: () => localVideoRef.value,
+		getCanvas: () => camOverlayCanvasRef.value,
+		isMirrored: () => facingMode.value === 'user',
+		isStreamActive: () => hasLocalStream.value,
+	});
 
 	let localStream: MediaStream | null = null;
 	let socket: Socket | null = null;
@@ -577,7 +659,10 @@
 
 	onMounted(async () => {
 		isSecureContextOk.value = window.isSecureContext;
-		await updateQrCode();
+		await Promise.all([
+			updateQrCode(),
+			ai.loadTrainedFaces(),
+		]);
 		try {
 			const iceRes: any = await $fetch('/api/droidcam/ice-config');
 			if (iceRes?.data?.iceServers) {
@@ -636,11 +721,11 @@
 			}
 		});
 
-		// Attempt automatic local camera preview immediately on page load
 		await startLocalCamera();
 	});
 
 	onUnmounted(() => {
+		ai.stopAiLoop();
 		socket?.emit('droidcam:leave');
 		socket?.disconnect();
 		pc?.close();
