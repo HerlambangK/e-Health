@@ -50,7 +50,7 @@
 						<canvas
 							v-show="hasRemoteStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value)"
 							ref="overlayCanvasRef"
-							class="absolute inset-0 w-full h-full object-contain pointer-events-none"
+							class="absolute inset-0 z-10 w-full h-full object-contain pointer-events-none"
 						/>
 
 						<div
@@ -194,10 +194,26 @@
 								Menunggu objek/wajah masuk frame kamera...
 							</span>
 						</div>
+
+						<!-- Presence / Leaving Camera Alert -->
+						<div
+							v-if="ai.absenceAlert.value"
+							class="p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 flex items-center gap-2 text-[11px] font-semibold"
+						>
+							<UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-red-400 shrink-0" />
+							<span>{{ ai.absenceMessage.value }}</span>
+						</div>
+						<div
+							v-else-if="ai.presenceStatus.value === 'PRESENT'"
+							class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between text-[11px]"
+						>
+							<span>Status Kamera: <strong>Target Terdeteksi Aktif</strong></span>
+							<span class="font-mono text-[10px]">{{ ai.lastSeenSummary.value }}</span>
+						</div>
 					</div>
 				</div>
 
-				<!-- Right Sidebar: Clean Overflow-Free Join Card + Face Training + Stats -->
+				<!-- Right Sidebar: Clean Overflow-Free Join Card + Active AI Summary + Stats (NO model upload on /view) -->
 				<aside class="space-y-4 min-w-0">
 					<!-- Viewer Enters Room ID from /cam (Fixed: zero horizontal overflow!) -->
 					<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-3 shadow-xl overflow-hidden">
@@ -235,15 +251,23 @@
 						</p>
 					</div>
 
-					<!-- Shared Face Recognition Training Panel -->
-					<DroidcamFaceTrainingPanel
-						:profiles="ai.trainedProfiles.value"
-						:busy="ai.trainingBusy.value"
-						:stream-ready="hasRemoteStream"
-						@capture-train="(p, done) => ai.captureAndTrainFromStream(p.label, p.roleTag).then(done)"
-						@upload-train="(p, done) => ai.trainFromUploadedFile(p.label, p.roleTag, p.file).then(done)"
-						@delete-profile="ai.deleteTrainedFace"
-					/>
+					<!-- View-only Model Status Card (Upload & Training lives in /admin/ai-models & /cam) -->
+					<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
+						<div class="flex items-center justify-between gap-2">
+							<h3 class="font-bold text-slate-200">Model AI Aktif</h3>
+							<div class="flex items-center gap-1">
+								<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[10px]">
+									{{ ai.trainedProfiles.value.length }} Wajah
+								</span>
+								<span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">
+									{{ ai.trainedObjectProfiles.value.length }} Benda
+								</span>
+							</div>
+						</div>
+						<p class="text-[11px] text-slate-400 leading-relaxed">
+							Halaman Monitor hanya menampilkan stream dan kontrol <strong>ON/OFF AI Deteksi</strong>. Training wajah/benda dilakukan di <code class="text-emerald-400">/cam</code> atau Dashboard Admin.
+						</p>
+					</div>
 
 					<!-- Live Stats -->
 					<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
@@ -281,7 +305,6 @@
 
 <script setup lang="ts">
 	import { io, type Socket } from 'socket.io-client';
-	import DroidcamFaceTrainingPanel from '~/components/droidcam/FaceTrainingPanel.vue';
 	import { useDroidcamAiVision } from '~/composables/useDroidcamAiVision';
 	import {
 		applyHardwareCodecPreference,

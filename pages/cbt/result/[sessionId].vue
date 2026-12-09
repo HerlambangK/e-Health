@@ -205,6 +205,12 @@
 					{{ item.stem }}
 				</p>
 
+				<div
+					v-if="item.stemSvg"
+					class="p-4 rounded-xl bg-white border border-gray-200 overflow-x-auto flex justify-center"
+					v-html="item.stemSvg"
+				/>
+
 				<!-- Options + Keys + TKP Weights -->
 				<div v-if="item.options?.length" class="space-y-2 text-xs">
 					<div
@@ -214,8 +220,13 @@
 						:class="reviewOptionClass(item, opt.id)"
 					>
 						<div class="flex items-center justify-between gap-2">
-							<div>
-								<strong class="mr-2">{{ opt.id }}.</strong>
+							<div class="flex items-center gap-2">
+								<strong class="mr-1">{{ opt.id }}.</strong>
+								<div
+									v-if="opt.svg"
+									class="p-1.5 rounded bg-white border border-gray-200 shrink-0"
+									v-html="opt.svg"
+								/>
 								<span>{{ opt.text }}</span>
 							</div>
 							<div class="flex items-center gap-1.5 shrink-0">

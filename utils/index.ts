@@ -57,6 +57,12 @@ export const accountNavigationLinks = [
 		roles: ['admin'],
 	},
 	{
+		name: 'AI Face Models',
+		href: '/admin/ai-models',
+		icon: 'heroicons:cpu-chip',
+		roles: ['admin'],
+	},
+	{
 		name: 'Rekam Medis',
 		href: '/patient-record',
 		icon: 'heroicons:clipboard-document-list',

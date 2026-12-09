@@ -1,9 +1,18 @@
 import CbtPackage from '~/server/models/CbtPackage';
 import CbtQuestion from '~/server/models/CbtQuestion';
 import { CPNS_2026_PRACTICE_SETS } from '~/server/data/cbt-cpns-2026';
+import { CPNS_2026_HOTS_FULL_SET } from '~/server/data/cbt-cpns-2026-hots';
 
 export async function ensureCbt2026PracticeSetsSeeded(): Promise<void> {
-	for (const set of CPNS_2026_PRACTICE_SETS) {
+	const allSets = [
+		...CPNS_2026_PRACTICE_SETS.map((s) => ({
+			...s,
+			passingGrades: {} as Record<string, number>,
+		})),
+		CPNS_2026_HOTS_FULL_SET,
+	];
+
+	for (const set of allSets) {
 		const sourceFileHash = `CPNS26:${set.code}`;
 		const [existingPackage, existingQuestionCount] = await Promise.all([
 			CbtPackage.findOne({ code: set.code }).select('questionIds').lean(),
@@ -24,7 +33,7 @@ export async function ensureCbt2026PracticeSetsSeeded(): Promise<void> {
 				{
 					$set: {
 						...question,
-						program: 'Persiapan CPNS 2026',
+						program: 'SKD CPNS 2026',
 						sourceFileHash,
 						questionNumber: index + 1,
 						status: 'PUBLISHED',
@@ -42,7 +51,7 @@ export async function ensureCbt2026PracticeSetsSeeded(): Promise<void> {
 			{
 				$set: {
 					title: set.title,
-					program: 'Persiapan CPNS 2026',
+					program: 'SKD CPNS 2026',
 					description: set.description,
 					timerMode: 'GLOBAL_POOL',
 					durationSeconds: set.durationSeconds,
@@ -51,7 +60,7 @@ export async function ensureCbt2026PracticeSetsSeeded(): Promise<void> {
 						{ name: 'Tes Intelegensi Umum', subtest: 'TIU' },
 						{ name: 'Tes Karakteristik Pribadi', subtest: 'TKP' },
 					],
-					passingGrades: {},
+					passingGrades: set.passingGrades || {},
 					questionIds: questions,
 					antiCheatMaxViolations: 3,
 					isPublished: true,

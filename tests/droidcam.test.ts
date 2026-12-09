@@ -7,11 +7,20 @@ import {
 	sortHardwareCodecs,
 } from '../utils/droidcam-webrtc';
 import {
+	computeObjectGridEmbeddingFromRgba,
 	euclideanDistance,
 	findBestFaceMatch,
+	findBestObjectMatch,
 	formatDetectedObjectLabel,
 	isValidFaceDescriptor,
+	isValidObjectEmbedding,
+	tightenFaceBoundingBox,
 } from '../utils/face-recognition';
+import {
+	interpolateTracksForFrame,
+	updateSmoothTracks,
+} from '../utils/ai-tracker';
+import { DUMMY_OBJECT_PRESETS } from '../server/data/droidcam-dummy-objects';
 
 describe('Web-Based DroidCam Room Registry & 1-to-1 Lock', () => {
 	it('allows 1 sender and 1 receiver per room and enforces role lock', () => {
@@ -124,5 +133,107 @@ describe('AI Face Recognition Training Matcher & Object Label Helpers', () => {
 		expect(formatDetectedObjectLabel('cell phone')).toBe('HP / Ponsel (cell phone)');
 		expect(formatDetectedObjectLabel('bottle')).toBe('Botol (bottle)');
 		expect(formatDetectedObjectLabel('laptop')).toBe('Laptop (laptop)');
+	});
+
+	it('applies EMA box smoothing and grace-period hold to prevent AI bounding-box blink', () => {
+		const t0 = 1000;
+		const frame1 = updateSmoothTracks(
+			[],
+			[
+				{
+					kind: 'face',
+					label: 'Dr. Budi',
+					badgeText: 'Dr. Budi (92%)',
+					confidencePercent: 92,
+					x: 100,
+					y: 100,
+					width: 120,
+					height: 120,
+					color: '#10b981',
+				},
+			],
+			t0,
+		);
+		expect(frame1).toHaveLength(1);
+		const trackId = frame1[0].trackId;
+
+		// Next detection moves +40px; EMA smoothFactor=0.35 moves gradually (100 -> 114, NOT jumping to 140)
+		const frame2 = updateSmoothTracks(
+			frame1,
+			[
+				{
+					kind: 'face',
+					label: 'Dr. Budi',
+					badgeText: 'Dr. Budi (93%)',
+					confidencePercent: 93,
+					x: 140,
+					y: 100,
+					width: 120,
+					height: 120,
+					color: '#10b981',
+				},
+			],
+			t0 + 150,
+			{ smoothFactor: 0.35 },
+		);
+		expect(frame2[0].trackId).toBe(trackId);
+		expect(frame2[0].x).toBe(114);
+
+		// Missed inference frame within 650ms grace window MUST retain track (zero blink!)
+		const frame3Missed = updateSmoothTracks(frame2, [], t0 + 350, { graceTtlMs: 650 });
+		expect(frame3Missed).toHaveLength(1);
+		expect(frame3Missed[0].trackId).toBe(trackId);
+
+		// rAF interpolation glides rendered box smoothly toward target
+		interpolateTracksForFrame(frame3Missed, 0.5);
+		expect(frame3Missed[0].x).toBe(127);
+
+		// Expired past graceTtlMs (> 650ms) removes track cleanly
+		const frame4Expired = updateSmoothTracks(frame3Missed, [], t0 + 900, { graceTtlMs: 650 });
+		expect(frame4Expired).toHaveLength(0);
+	});
+
+	it('tightens face bounding boxes around 68 landmarks and matches custom 64-D object profiles', () => {
+		const fakeLandmarks: Array<{ x: number; y: number }> = [];
+		// 0..16 jawline: x from 140..220, y up to 230
+		for (let i = 0; i <= 16; i++) {
+			fakeLandmarks.push({ x: 140 + i * 5, y: 180 + (i === 8 ? 50 : 25) });
+		}
+		// 17..26 eyebrows: y around 135
+		for (let i = 0; i < 10; i++) {
+			fakeLandmarks.push({ x: 150 + i * 6, y: 135 });
+		}
+
+		const tight = tightenFaceBoundingBox({ x: 100, y: 90, width: 180, height: 220 }, fakeLandmarks);
+		expect(tight.x).toBeGreaterThan(100);
+		expect(tight.width).toBeLessThan(120);
+		expect(tight.height).toBeLessThan(150);
+
+		const rgba = new Uint8ClampedArray(16 * 16 * 4);
+		for (let i = 0; i < 16 * 16; i++) {
+			rgba[i * 4] = 40;
+			rgba[i * 4 + 1] = 180;
+			rgba[i * 4 + 2] = 90;
+			rgba[i * 4 + 3] = 255;
+		}
+		const emb = computeObjectGridEmbeddingFromRgba(rgba, 16, 16);
+		expect(isValidObjectEmbedding(emb)).toBe(true);
+
+		const objMatch = findBestObjectMatch(emb, 'bottle', [
+			{ label: 'Botol Reagen A', categoryTag: 'Alat Lab', cocoClassHint: 'bottle', embeddings: [emb] },
+		]);
+		expect(objMatch.matched).toBe(true);
+		expect(objMatch.label).toBe('Botol Reagen A');
+		expect(objMatch.confidencePercent).toBeGreaterThanOrEqual(95);
+	});
+
+	it('provides 6 valid dummy object presets with SVG preview thumbnails and 64-D embeddings', () => {
+		expect(DUMMY_OBJECT_PRESETS).toHaveLength(6);
+		for (const item of DUMMY_OBJECT_PRESETS) {
+			expect(item.label.length).toBeGreaterThan(3);
+			expect(item.thumbnailDataUrl.startsWith('data:image/svg+xml;base64,')).toBe(true);
+			expect(item.embeddings.length).toBeGreaterThanOrEqual(2);
+			expect(item.embeddings.every((vec) => isValidObjectEmbedding(vec))).toBe(true);
+		}
 	});
 });

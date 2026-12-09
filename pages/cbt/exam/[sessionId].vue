@@ -205,24 +205,37 @@
 						</div>
 					</div>
 
-					<!-- 4. STANDARD MCQ_SINGLE / MCQ_WEIGHTED -->
+					<!-- 4. STANDARD MCQ_SINGLE / MCQ_WEIGHTED (incl. TIU Figural Visual SVG) -->
 					<div v-else class="space-y-4" :style="{ fontSize: `${fontScale}%` }">
 						<p class="text-gray-900 dark:text-white leading-relaxed font-medium whitespace-pre-line">
 							{{ currentQuestion.stem }}
 						</p>
-						<div class="space-y-2.5">
+						<div
+							v-if="currentQuestion.stemSvg"
+							class="p-4 rounded-xl bg-white border border-gray-200 dark:border-gray-700 overflow-x-auto flex justify-center"
+							v-html="currentQuestion.stemSvg"
+						/>
+						<div :class="currentQuestion.options?.some((o: any) => o.svg) ? 'grid grid-cols-2 sm:grid-cols-5 gap-2.5' : 'space-y-2.5'">
 							<button
 								v-for="opt in currentQuestion.options"
 								:key="opt.id"
 								type="button"
-								class="w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3"
-								:class="optionButtonClass(opt.id)"
+								class="w-full text-left p-3.5 rounded-xl border transition-all flex gap-3"
+								:class="[
+									optionButtonClass(opt.id),
+									opt.svg ? 'flex-col items-center justify-center text-center' : 'items-start',
+								]"
 								@click="selectOption(opt.id)"
 							>
 								<span class="w-7 h-7 rounded-lg font-bold flex items-center justify-center shrink-0 text-xs" :class="optionLetterClass(opt.id)">
 									{{ opt.id }}
 								</span>
-								<span class="leading-relaxed">{{ opt.text }}</span>
+								<div
+									v-if="opt.svg"
+									class="p-2 rounded-lg bg-white border border-gray-200 flex items-center justify-center"
+									v-html="opt.svg"
+								/>
+								<span class="leading-relaxed text-xs">{{ opt.text }}</span>
 							</button>
 						</div>
 					</div>

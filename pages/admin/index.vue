@@ -16,6 +16,9 @@
           <UButton to="/admin/map-3d" color="gray" variant="soft" icon="i-heroicons-map">
             Map 3D IHC
           </UButton>
+          <UButton to="/admin/ai-models" color="emerald" variant="soft" icon="i-heroicons-cpu-chip">
+            AI Face Models
+          </UButton>
           <UButton to="/admin/email-blast" color="gray" variant="soft" icon="i-heroicons-paper-airplane">
             Email Blast
           </UButton>

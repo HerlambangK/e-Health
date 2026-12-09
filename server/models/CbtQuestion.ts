@@ -9,7 +9,8 @@ export interface ICbtQuestion extends Document {
 	parentPassageId?: Schema.Types.ObjectId;
 	passageText?: string;
 	stem: string;
-	options: Array<{ id: string; text: string }>;
+	stemSvg?: string;
+	options: Array<{ id: string; text: string; svg?: string }>;
 	correctOptionId?: string;
 	optionWeights?: Record<string, number>;
 	optionRationale?: Record<string, string>;
@@ -65,12 +66,14 @@ const cbtQuestionSchema = new Schema<ICbtQuestion>(
 		parentPassageId: { type: Schema.Types.ObjectId, ref: 'CbtQuestion' },
 		passageText: { type: String },
 		stem: { type: String, required: true },
+		stemSvg: { type: String },
 		options: {
 			type: [
 				new Schema(
 					{
 						id: { type: String, required: true },
 						text: { type: String, required: true },
+						svg: { type: String },
 					},
 					{ _id: false },
 				),

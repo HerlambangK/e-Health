@@ -28,6 +28,7 @@ export const SKD_PASSING_GRADES = {
 export interface CbtQuestionOption {
 	id: string; // 'A'..'E'
 	text: string;
+	svg?: string;
 }
 
 export interface CbtQuestionLike {
@@ -37,6 +38,7 @@ export interface CbtQuestionLike {
 	questionType: QuestionType;
 	passageText?: string;
 	stem: string;
+	stemSvg?: string;
 	options?: CbtQuestionOption[];
 	correctOptionId?: string;
 	optionWeights?: Record<string, number>;
@@ -88,6 +90,7 @@ export function sanitizeQuestionsForClient<T extends CbtQuestionLike>(
 			questionType: q.questionType,
 			passageText: q.passageText,
 			stem: q.stem,
+			stemSvg: q.stemSvg,
 			options: q.options || [],
 			drawingStimulusConfig: q.drawingStimulusConfig,
 			difficulty: q.difficulty || 'MEDIUM',

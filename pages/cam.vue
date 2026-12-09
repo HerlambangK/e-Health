@@ -102,7 +102,7 @@
 				<canvas
 					v-show="hasLocalStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value)"
 					ref="camOverlayCanvasRef"
-					class="absolute inset-0 w-full h-full object-contain pointer-events-none"
+					class="absolute inset-0 z-10 w-full h-full object-contain pointer-events-none"
 				/>
 
 				<div
@@ -188,16 +188,35 @@
 						Arahkan kamera ke wajah atau benda...
 					</span>
 				</div>
+
+				<!-- Real-Time Presence / Left-Camera Alert Banner -->
+				<div
+					v-if="ai.absenceAlert.value"
+					class="p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 flex items-center gap-2 text-[11px] font-semibold"
+				>
+					<UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-red-400 shrink-0" />
+					<span>{{ ai.absenceMessage.value }}</span>
+				</div>
+				<div
+					v-else-if="ai.presenceStatus.value === 'PRESENT'"
+					class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between text-[11px]"
+				>
+					<span>Status Kehadiran: <strong>Subjek / Objek Hadir di Kamera</strong></span>
+					<span class="font-mono text-[10px]">{{ ai.lastSeenSummary.value }}</span>
+				</div>
 			</section>
 
-			<!-- Face Model Training Panel right on /cam -->
+			<!-- Face & Object Model Training Panel right on /cam -->
 			<DroidcamFaceTrainingPanel
 				:profiles="ai.trainedProfiles.value"
+				:object-profiles="ai.trainedObjectProfiles.value"
 				:busy="ai.trainingBusy.value"
 				:stream-ready="hasLocalStream"
 				@capture-train="(p, done) => ai.captureAndTrainFromStream(p.label, p.roleTag).then(done)"
 				@upload-train="(p, done) => ai.trainFromUploadedFile(p.label, p.roleTag, p.file).then(done)"
 				@delete-profile="ai.deleteTrainedFace"
+				@capture-train-object="(p, done) => ai.captureAndTrainObjectFromStream(p.label, p.categoryTag).then(done)"
+				@delete-object="ai.deleteTrainedObject"
 			/>
 
 			<!-- Quick Camera Controls -->

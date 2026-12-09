@@ -1,12 +1,33 @@
+import AiModelSetting from '~/server/models/AiModelSetting';
 import FaceProfile from '~/server/models/FaceProfile';
+import ObjectProfile from '~/server/models/ObjectProfile';
+import { ensureDummyObjectsSeeded } from '~/server/data/droidcam-dummy-objects';
 import { sendSuccess, sendApiError } from '~/server/utils/response';
 
 export default defineEventHandler(async (event) => {
 	try {
-		const profiles = await FaceProfile.find()
-			.sort({ updatedAt: -1 })
-			.lean();
-		return sendSuccess(event, { profiles });
+		await ensureDummyObjectsSeeded(false);
+		const [profiles, objectProfiles, config] = await Promise.all([
+			FaceProfile.find().sort({ updatedAt: -1 }).lean(),
+			ObjectProfile.find().sort({ updatedAt: -1 }).lean(),
+			AiModelSetting.findOne({ key: 'default' }).lean(),
+		]);
+		return sendSuccess(event, {
+			profiles,
+			objectProfiles,
+			config: config || {
+				faceThreshold: 0.5,
+				detectorInputSize: 416,
+				minScore: 0.55,
+				cocoScoreThreshold: 0.55,
+				faceDetectorEngine: 'ssd_mobilenetv1',
+				cocoModelBase: 'mobilenet_v2',
+				excludePersonInObjectMode: true,
+				objectThreshold: 0.78,
+				absenceTimeoutMs: 2500,
+				customModelLabel: 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2',
+			},
+		});
 	} catch (err: any) {
 		return sendApiError(
 			event,

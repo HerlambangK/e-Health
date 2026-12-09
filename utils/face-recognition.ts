@@ -114,3 +114,214 @@ export function formatDetectedObjectLabel(rawClass: string): string {
 	return idLabel ? `${idLabel} (${rawClass})` : rawClass;
 }
 
+export interface TrainedObjectRecord {
+	id?: string;
+	_id?: string;
+	label: string;
+	categoryTag?: string;
+	cocoClassHint?: string;
+	embeddings: number[][];
+}
+
+export interface ObjectMatchResult {
+	matched: boolean;
+	label: string;
+	categoryTag?: string;
+	similarity: number;
+	confidencePercent: number;
+}
+
+export function isValidObjectEmbedding(vec: unknown): vec is number[] {
+	return (
+		Array.isArray(vec) &&
+		vec.length === 64 &&
+		vec.every((n) => typeof n === 'number' && Number.isFinite(n))
+	);
+}
+
+export function cosineSimilarity(a: number[], b: number[]): number {
+	if (a.length !== b.length || a.length === 0) return 0;
+	let dot = 0;
+	let normA = 0;
+	let normB = 0;
+	for (let i = 0; i < a.length; i++) {
+		dot += a[i] * b[i];
+		normA += a[i] * a[i];
+		normB += b[i] * b[i];
+	}
+	const denom = Math.sqrt(normA) * Math.sqrt(normB);
+	return denom > 0 ? dot / denom : 0;
+}
+
+/**
+ * Matches a 64-D visual crop descriptor against trained custom object profiles.
+ */
+export function findBestObjectMatch(
+	probe: number[],
+	cocoClass: string,
+	profiles: TrainedObjectRecord[],
+	threshold = 0.78,
+): ObjectMatchResult {
+	if (!isValidObjectEmbedding(probe) || !profiles.length) {
+		return {
+			matched: false,
+			label: '',
+			similarity: 0,
+			confidencePercent: 0,
+		};
+	}
+
+	const normalizedClass = String(cocoClass || '').trim().toLowerCase();
+	let bestScore = -1;
+	let bestProfile: TrainedObjectRecord | null = null;
+
+	for (const prof of profiles) {
+		const hint = String(prof.cocoClassHint || '').trim().toLowerCase();
+		const classBonus = hint && normalizedClass && hint === normalizedClass ? 0.06 : 0;
+		for (const sample of prof.embeddings || []) {
+			if (!isValidObjectEmbedding(sample)) continue;
+			const sim = Math.min(1, cosineSimilarity(probe, sample) + classBonus);
+			if (sim > bestScore) {
+				bestScore = sim;
+				bestProfile = prof;
+			}
+		}
+	}
+
+	if (!bestProfile || bestScore < threshold) {
+		return {
+			matched: false,
+			label: '',
+			similarity: bestScore > 0 ? Number(bestScore.toFixed(3)) : 0,
+			confidencePercent: 0,
+		};
+	}
+
+	return {
+		matched: true,
+		label: bestProfile.label,
+		categoryTag: bestProfile.categoryTag,
+		similarity: Number(bestScore.toFixed(3)),
+		confidencePercent: Math.max(50, Math.min(99, Math.round(bestScore * 100))),
+	};
+}
+
+/**
+ * Refines a face detector bounding box using 68 facial landmarks so targeting
+ * stays tightly locked onto the actual face (jawline + brow/forehead) rather than neck/background.
+ */
+export function tightenFaceBoundingBox(
+	rawBox: { x: number; y: number; width: number; height: number },
+	landmarks?: Array<{ x: number; y: number }>,
+): { x: number; y: number; width: number; height: number } {
+	if (!landmarks || landmarks.length < 27) {
+		// Gentle anatomical trim if landmarks weren't supplied
+		const insetX = rawBox.width * 0.06;
+		const insetTop = rawBox.height * 0.04;
+		return {
+			x: rawBox.x + insetX,
+			y: rawBox.y + insetTop,
+			width: Math.max(12, rawBox.width - insetX * 2),
+			height: Math.max(12, rawBox.height - insetTop * 1.5),
+		};
+	}
+
+	// Jawline: 0..16, Eyebrows: 17..26
+	let minX = Infinity;
+	let maxX = -Infinity;
+	let browMinY = Infinity;
+	let chinMaxY = -Infinity;
+
+	for (let i = 0; i < Math.min(landmarks.length, 27); i++) {
+		const pt = landmarks[i];
+		if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+		if (pt.x < minX) minX = pt.x;
+		if (pt.x > maxX) maxX = pt.x;
+		if (i >= 17 && pt.y < browMinY) browMinY = pt.y;
+		if (i <= 16 && pt.y > chinMaxY) chinMaxY = pt.y;
+	}
+
+	if (!Number.isFinite(minX) || !Number.isFinite(maxX) || !Number.isFinite(browMinY) || !Number.isFinite(chinMaxY)) {
+		return rawBox;
+	}
+
+	const faceSpanY = Math.max(16, chinMaxY - browMinY);
+	const faceSpanX = Math.max(16, maxX - minX);
+	const padX = faceSpanX * 0.06;
+	const foreheadLift = faceSpanY * 0.28;
+	const chinPad = faceSpanY * 0.04;
+
+	const x = minX - padX;
+	const y = browMinY - foreheadLift;
+	const width = faceSpanX + padX * 2;
+	const height = (chinMaxY + chinPad) - y;
+
+	return {
+		x: Math.max(0, x),
+		y: Math.max(0, y),
+		width: Math.max(16, width),
+		height: Math.max(16, height),
+	};
+}
+
+/**
+ * Computes a normalized 64-D (4x4 spatial cells x [R, G, B, local contrast])
+ * visual signature from an RGBA pixel buffer of a cropped object region.
+ */
+export function computeObjectGridEmbeddingFromRgba(
+	rgba: Uint8ClampedArray | number[],
+	width: number,
+	height: number,
+): number[] {
+	const grid = 4;
+	const dims = grid * grid * 4;
+	const sums = new Array<number>(dims).fill(0);
+	const counts = new Array<number>(grid * grid).fill(0);
+
+	if (width <= 0 || height <= 0 || rgba.length < width * height * 4) {
+		return sums;
+	}
+
+	for (let y = 0; y < height; y++) {
+		const gy = Math.min(grid - 1, Math.floor((y / height) * grid));
+		for (let x = 0; x < width; x++) {
+			const gx = Math.min(grid - 1, Math.floor((x / width) * grid));
+			const idx = (y * width + x) * 4;
+			const r = rgba[idx] / 255;
+			const g = rgba[idx + 1] / 255;
+			const b = rgba[idx + 2] / 255;
+			const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+			// Local horizontal+vertical gradient approximation inside cell
+			const rightIdx = (y * width + Math.min(width - 1, x + 1)) * 4;
+			const r2 = rgba[rightIdx] / 255;
+			const g2 = rgba[rightIdx + 1] / 255;
+			const b2 = rgba[rightIdx + 2] / 255;
+			const luma2 = 0.299 * r2 + 0.587 * g2 + 0.114 * b2;
+			const edge = Math.abs(luma - luma2);
+
+			const cellIdx = gy * grid + gx;
+			const base = cellIdx * 4;
+			sums[base] += r;
+			sums[base + 1] += g;
+			sums[base + 2] += b;
+			sums[base + 3] += edge;
+			counts[cellIdx] += 1;
+		}
+	}
+
+	const vec = new Array<number>(dims).fill(0);
+	let normSq = 0;
+	for (let c = 0; c < grid * grid; c++) {
+		const n = counts[c] || 1;
+		const base = c * 4;
+		for (let k = 0; k < 4; k++) {
+			const val = sums[base + k] / n;
+			vec[base + k] = val;
+			normSq += val * val;
+		}
+	}
+
+	const norm = Math.sqrt(normSq) || 1;
+	return vec.map((v) => Number((v / norm).toFixed(5)));
+}
+
