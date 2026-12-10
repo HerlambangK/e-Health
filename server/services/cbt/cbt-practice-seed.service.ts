@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import CbtPackage from '~/server/models/CbtPackage';
 import CbtQuestion from '~/server/models/CbtQuestion';
 import { CPNS_2026_PRACTICE_SETS } from '~/server/data/cbt-cpns-2026';
@@ -14,14 +15,21 @@ export async function ensureCbt2026PracticeSetsSeeded(): Promise<void> {
 
 	for (const set of allSets) {
 		const sourceFileHash = `CPNS26:${set.code}`;
+		const contentHash = crypto
+			.createHash('sha256')
+			.update(JSON.stringify(set.questions))
+			.digest('hex');
 		const [existingPackage, existingQuestionCount] = await Promise.all([
-			CbtPackage.findOne({ code: set.code }).select('questionIds').lean(),
+			CbtPackage.findOne({ code: set.code })
+				.select('questionIds contentHash')
+				.lean(),
 			CbtQuestion.countDocuments({ sourceFileHash }),
 		]);
 
 		if (
 			existingPackage?.questionIds?.length === set.questions.length &&
-			existingQuestionCount === set.questions.length
+			existingQuestionCount === set.questions.length &&
+			existingPackage?.contentHash === contentHash
 		) {
 			continue;
 		}
@@ -61,6 +69,7 @@ export async function ensureCbt2026PracticeSetsSeeded(): Promise<void> {
 						{ name: 'Tes Karakteristik Pribadi', subtest: 'TKP' },
 					],
 					passingGrades: set.passingGrades || {},
+					contentHash,
 					questionIds: questions,
 					antiCheatMaxViolations: 3,
 					isPublished: true,

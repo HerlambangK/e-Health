@@ -73,7 +73,7 @@ export const TKP_HOTS_QUESTIONS: Array<CbtQuestionLike & { questionNumber: numbe
 	),
 	tkpItem(
 		2,
-		'Teknologi Informasi & Komunikasi',
+		'Adaptasi terhadap Perkembangan TIK',
 		'Instansi Anda meluncurkan aplikasi manajemen surat digital baru untuk menggantikan sistem manual. Beberapa senior di unit Anda kesulitan mengoperasikan aplikasi tersebut dan mengeluh karena memperlambat kerja. Sikap Anda sebagai ASN muda adalah...',
 		[
 			'Membiarkan mereka menggunakan sistem manual asal pekerjaan selesai.',
@@ -95,7 +95,7 @@ export const TKP_HOTS_QUESTIONS: Array<CbtQuestionLike & { questionNumber: numbe
 	),
 	tkpItem(
 		3,
-		'Anti-Radikalisme & Jejaring Kerja',
+		'Anti Radikalisme',
 		'Anda menemukan bahwa di grup media sosial resmi instansi, seorang rekan kerja sering membagikan konten yang memuat narasi kebencian terhadap suku tertentu dan mengajak untuk menolak aturan hukum pemerintah. Sikap Anda adalah...',
 		[
 			'Mendiamkannya karena hal tersebut merupakan hak kebebasan berpendapat pribadi.',
@@ -212,7 +212,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Hindari menyalahkan instansi lain; dorong pemetaan masalah bersama & pembagian PIC.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Anda menerima pesan WhatsApp berantai dari nomor tak dikenal mengatasnamakan kepala dinas yang meminta pengiriman data kepegawaian beserta dokumen scan KTP seluruh staf ke tautan Google Form eksternal dalam waktu 1 jam. Tindakan Anda...',
 		options: [
 			'Segera mengisi dan mengirim sebagian data awal sambil menunggu instruksi lanjutan.',
@@ -233,7 +233,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Jangan klik/kirim data ke tautan eksternal; verifikasi via kanal resmi + edukasi tim.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Seorang mahasiswa magang di kantor Anda mengenakan simbol kelompok tertentu dan aktif mengajak pegawai muda menghadiri kajian tertutup yang secara eksplisit menyebut konstitusi negara tidak perlu ditaati. Respons paling tepat Anda adalah...',
 		options: [
 			'Langsung memutus kontrak magangnya hari itu juga di hadapan staf lain.',
@@ -338,7 +338,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Apresiasi kelebihan + arahkan standar prosedur secara konstruktif.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Unit Anda berencana mendigitalkan arsip rekam data masyarakat 10 tahun terakhir. Namun anggaran tahun berjalan tidak cukup membeli perangkat lunak komersial mahal. Gagasan inovatif yang paling tepat Anda ajukan adalah...',
 		options: [
 			'Menunda digitalisasi sampai anggaran lima tahun ke depan mencukupi.',
@@ -401,7 +401,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Cari solusi teknis tercepat selamatkan data + komunikasikan risiko/progres ke pimpinan.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Saat melakukan pengawasan konten media sosial resmi instansi, Anda mendapati komentar provokatif yang mengadu domba umat beragama dan mencatut logo instansi Anda. Langkah paling tepat adalah...',
 		options: [
 			'Membalas komentar dengan argumen keagamaan panjang agar warganet tahu instansi Anda paham agama.',
@@ -464,7 +464,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Gabungkan kekuatan kedua generasi via kesepakatan komunikasi hibrida.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Aplikasi layanan masyarakat baru saja ditambahkan fitur unggah dokumen PDF otomatis, namun tingkat kegagalan pengunggahan oleh warga masih tinggi karena ukuran file ponsel warga terlalu besar. Solusi terbaik yang Anda usulkan dalam rapat evaluasi...',
 		options: [
 			'Menyalahkan warga karena tidak bisa mengecilkan ukuran file secara mandiri.',
@@ -527,7 +527,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Tolak pertemuan pribadi di luar sistem resmi pengadaan + tegaskan objektivitas e-procurement.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Di lingkungan tempat tinggal Anda, muncul spanduk liar menolak perayaan hari besar keagamaan tertentu dan memprovokasi warga pendatang. Sebagai ASN yang tinggal di wilayah tersebut, langkah Anda...',
 		options: [
 			'Mencabut spanduk sendirian malam hari tanpa berkoordinasi dengan pengurus RT/RW.',
@@ -611,7 +611,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Terbuka atas evaluasi implementasi -> audit bottleneck -> simplifikasi proses.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Rekan satu tim Anda menyimpan file rekapitulasi rahasia di komputer umum ruang rapat yang dipakai bergantian tanpa password atau logout akun cloud. Sebagai rekan yang peduli keamanan data, Anda...',
 		options: [
 			'Mengambil alih file tersebut lalu menghapusnya tanpa memberitahu siapa pun.',
@@ -653,7 +653,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Atasi keterlambatan mitra dengan sinkronisasi template + milestone jelas.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Saat berdiskusi santai saat istirahat, seorang pegawai menuduh seluruh kebijakan pelayanan berbasis inklusi bagi kelompok minoritas merupakan bentuk pelemahan terhadap kelompok mayoritas. Respons terbaik Anda...',
 		options: [
 			'Menjawab dengan emosi dan menuduhnya bersikap radikal.',
@@ -737,7 +737,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Backup -> deduplikasi terverifikasi -> tambahkan validasi sistemik.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Instansi Anda mewajibkan penggunaan tanda tangan elektronik (TTE) tersertifikasi, tetapi salah satu pejabat penandatangan meminta PIN passphrase TTE Anda atau miliknya dicatat di kertas meja agar sekretaris dapat menandatangani surat saat ia dinas luar. Sikap Anda...',
 		options: [
 			'Menyetujui ide tersebut demi mempercepat arus surat pimpinan.',
@@ -779,7 +779,7 @@ const GENERATED_SCENARIOS: Array<{
 		trick: 'Bangun visibilitas tugas bersama & komunikasi lintas peran secara aktif.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Anda ditunjuk menjadi panitia seleksi rekrutmen tenaga pendukung non-ASN di instansi. Salah satu kandidat memiliki kemampuan teknis paling tinggi, namun jejak digital publiknya menunjukkan keterlibatan aktif menyebarkan narasi anti-Pancasila. Sikap Anda...',
 		options: [
 			'Meluluskannya karena penilaian hanya didasarkan pada skor kemampuan teknis komputer.',
@@ -867,7 +867,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Prioritaskan penyelesaian paralel: berkas rutin jalan terus + eskalasi cepat kasus kompleks.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Dalam rapat daring antarwilayah, koneksi internet presenter dari daerah terpencil terputus-putus sehingga suara materi presentasi sulit dipahami peserta lain. Sebagai moderator rapat...',
 		options: [
 			'Langsung memotong gilirannya dan menganggap daerah tersebut tidak siap presentasi.',
@@ -909,7 +909,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Masuk tim baru: dengarkan -> bantu beban tim -> bangun trust -> usulkan perbaikan.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Sebuah organisasi masyarakat mengajukan permohonan peminjaman aula kantor untuk kegiatan seminar kepemudaan, tetapi intelijen lokal memberi peringatan bahwa pembicara utamanya kerap menyuarakan penghapusan bentuk negara kesatuan. Keputusan Anda...',
 		options: [
 			'Tetap menyetujui izin selama membayar biaya sewa gedung resmi.',
@@ -972,7 +972,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Terima umpan balik mutu -> petakan revisi prioritas -> verifikasi ulang sebelum submit.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Anda diminta membuat dashboard monitoring layanan publik bulanan untuk pimpinan agar mudah mengambil keputusan. Data tersedia masih tersebar di 4 spreadsheet berbeda milik 4 seksi. Langkah terbaik Anda...',
 		options: [
 			'Mengirimkan 4 file terpisah tersebut ke atasan agar pimpinan menggabungkannya sendiri.',
@@ -1035,7 +1035,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Tunjukkan penguasaan detail teknis + kredit kontribusi tim secara elegan.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Sebuah akun anonim di grup komunitas profesi Anda mengajak pegawai memboikot aplikasi pelaporan kinerja resmi karena dinilai produk "sistem yang tidak pro-rakyat" disertai ancaman meretas server. Tindakan Anda...',
 		options: [
 			'Mengambil tangkapan layar bukti ancaman siber serta ajakan boikot, mengklarifikasi fungsi akuntabilitas aplikasi tersebut dengan tenang, dan melapor segera ke tim keamanan siber serta atasan unit.',
@@ -1098,7 +1098,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Izin resmi + serah terima tugas sementara + bagikan ilmu pelatihan ke rekan tim.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Instansi berencana menggunakan AI atau otomasi pembacaan dokumen dalam verifikasi awal berkas publik. Rekan-rekan khawatir teknologi itu akan membuat hasil verifikasi keliru atau menghilangkan peran manusia. Penjelasan strategis Anda...',
 		options: [
 			'Menegaskan bahwa teknologi AI akan menggantikan seluruh pegawai sehingga pegawai harus mencari kerja lain.',
@@ -1161,7 +1161,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Apresiasi profesional + rawat hubungan secara etis tanpa pamrih/gratifikasi.',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Seorang teman kuliah dulu mengirimkan tautan donasi kemanusiaan luar negeri yang setelah Anda telusuri ternyata terindikasi terhubung dengan jaringan pendanaan kelompok ekstremis terlarang, lalu meminta Anda meneruskannya ke grup kantor. Sikap Anda...',
 		options: [
 			'Meneruskannya karena merasa kasihan pada korban kemanusiaan di luar negeri.',
@@ -1224,7 +1224,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Sampaikan risiko hukum secara objektif dan santun + bawa opsi alternatif legal.',
 	},
 	{
-		topic: 'Teknologi Informasi & Komunikasi',
+		topic: 'Adaptasi terhadap Perkembangan TIK',
 		stem: 'Tim Anda harus bekerja secara hybrid (sebagian di kantor, sebagian dinas lapangan) dalam menyusun satu dokumen laporan strategis. Masalah sering terjadi berupa file versi "Final_v1", "Final_v2_revisi" yang tertukar. Solusi TIK tepat yang Anda terapkan...',
 		options: [
 			'Menggunakan dokumen kolaboratif cloud resmi berbasis kontrol versi (single source of truth) dengan penamaan standar dan hak akses edit teratur.',
@@ -1287,7 +1287,7 @@ const EXTRA_SCENARIOS: typeof GENERATED_SCENARIOS = [
 		trick: 'Jaga prioritas tugas utama + bantu dengan cara memberdayakan (berikan panduan/template).',
 	},
 	{
-		topic: 'Anti-Radikalisme',
+		topic: 'Anti Radikalisme',
 		stem: 'Dalam pengadaan bahan bacaan perpustakaan umum daerah, ditemukan beberapa buku sumbangan yang membenarkan kekerasan atas nama ideologi dan intoleransi. Langkah penanganannya...',
 		options: [
 			'Tetap memajang di rak publik atas nama kelengkapan koleksi.',

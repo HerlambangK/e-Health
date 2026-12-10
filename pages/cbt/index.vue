@@ -40,6 +40,99 @@
 			<!-- TAB 1: KATALOG TRYOUT & RIWAYAT -->
 			<template #tryout>
 				<div class="mt-5 space-y-6">
+					<!-- Simulasi CAT SKD CPNS 2026 -->
+					<div
+						class="rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 dark:from-emerald-950/30 dark:via-gray-900 dark:to-cyan-950/20 p-5 space-y-4"
+					>
+						<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+							<div class="space-y-1">
+								<p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
+									KepmenPANRB No. 674 Tahun 2026
+								</p>
+								<h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white">
+									Simulasi CAT SKD CPNS 2026
+								</h2>
+								<p class="text-xs text-gray-600 dark:text-gray-300 max-w-2xl leading-relaxed">
+									110 soal • 100 menit • skor maksimal 550 • passing grade total 311.
+									Penilaian mengikuti aturan resmi: TWK/TIU benar +5, TKP skala 1–5,
+									tanpa pengurangan nilai.
+								</p>
+							</div>
+							<UButton
+								color="emerald"
+								size="lg"
+								icon="i-heroicons-play"
+								:loading="startingPackageId === fullCatPackage?._id"
+								:disabled="!fullCatPackage"
+								@click="startFullCat"
+							>
+								{{ fullCatPackage?.activeSession ? 'Lanjutkan CAT 110 Soal' : 'Mulai CAT 110 Soal' }}
+							</UButton>
+						</div>
+
+						<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+							<div class="rounded-xl border border-white/80 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-3">
+								<p class="text-gray-500">Jumlah Soal</p>
+								<p class="text-xl font-extrabold font-mono text-gray-900 dark:text-white">110</p>
+							</div>
+							<div class="rounded-xl border border-white/80 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-3">
+								<p class="text-gray-500">Durasi</p>
+								<p class="text-xl font-extrabold font-mono text-gray-900 dark:text-white">100 menit</p>
+							</div>
+							<div class="rounded-xl border border-white/80 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-3">
+								<p class="text-gray-500">Skor Maksimal</p>
+								<p class="text-xl font-extrabold font-mono text-gray-900 dark:text-white">550</p>
+							</div>
+							<div class="rounded-xl border border-white/80 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-3">
+								<p class="text-gray-500">PG Total</p>
+								<p class="text-xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400">311</p>
+							</div>
+						</div>
+
+						<div class="overflow-x-auto rounded-xl border border-white/80 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70">
+							<table class="w-full text-xs text-left">
+								<thead class="bg-gray-50/80 dark:bg-gray-800/80 text-gray-500">
+									<tr>
+										<th class="px-3 py-2">Subtes</th>
+										<th class="px-3 py-2">Soal</th>
+										<th class="px-3 py-2">Penilaian</th>
+										<th class="px-3 py-2">Maks</th>
+										<th class="px-3 py-2">Ambang Batas</th>
+									</tr>
+								</thead>
+								<tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+									<tr v-for="row in cat2026SubtestRows" :key="row.key">
+										<td class="px-3 py-2 font-semibold text-gray-800 dark:text-gray-200">
+											{{ row.label }}
+											<span class="text-[10px] text-gray-400 font-normal">({{ row.fullName }})</span>
+										</td>
+										<td class="px-3 py-2 font-mono">{{ row.questionCount }}</td>
+										<td class="px-3 py-2 text-gray-500">{{ row.scoring }}</td>
+										<td class="px-3 py-2 font-mono">{{ row.maxScore }}</td>
+										<td class="px-3 py-2 font-mono font-bold text-emerald-700 dark:text-emerald-400">{{ row.passingGrade }}</td>
+									</tr>
+									<tr class="bg-emerald-50/60 dark:bg-emerald-950/20">
+										<td class="px-3 py-2 font-bold text-gray-900 dark:text-white">Total</td>
+										<td class="px-3 py-2 font-mono font-bold">110</td>
+										<td class="px-3 py-2 text-gray-500">Tanpa pengurangan nilai</td>
+										<td class="px-3 py-2 font-mono font-bold">550</td>
+										<td class="px-3 py-2 font-mono font-bold text-emerald-700 dark:text-emerald-400">311</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+
+						<div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-gray-600 dark:text-gray-300">
+							<p
+								v-for="rule in cat2026SpecialRows"
+								:key="rule.key"
+								class="rounded-lg border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 px-3 py-2"
+							>
+								<strong>{{ rule.label }}:</strong> {{ rule.description }}
+							</p>
+						</div>
+					</div>
+
 					<div
 						class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3"
 					>
@@ -899,6 +992,10 @@
 
 <script setup lang="ts">
 	import { normalizeRole } from '~/utils/permissions';
+	import {
+		CAT_2026_SPECIAL_JALUR,
+		CAT_2026_SUBTESTS,
+	} from '~/utils/cat-cpns-2026';
 
 	useHead({ title: 'CBT & CAT CPNS - e-Health' });
 
@@ -935,6 +1032,14 @@
 
 	const loadingAll = ref(false);
 	const packages = ref<any[]>([]);
+	const cat2026SubtestRows = Object.values(CAT_2026_SUBTESTS);
+	const cat2026SpecialRows = CAT_2026_SPECIAL_JALUR;
+	const fullCatPackage = computed(
+		() =>
+			packages.value.find((pkg) => pkg.code === 'CPNS-HOTS-2026-FULL') ||
+			packages.value.find((pkg) => Number(pkg.questionCount) >= 110) ||
+			null,
+	);
 	const historySessions = ref<any[]>([]);
 	const materials = ref<any[]>([]);
 	const stagingDocs = ref<any[]>([]);
@@ -1071,6 +1176,14 @@
 		} finally {
 			loadingAll.value = false;
 		}
+	}
+
+	async function startFullCat() {
+		if (!fullCatPackage.value?._id) {
+			await refreshAll();
+			return;
+		}
+		await startPackage(fullCatPackage.value._id);
 	}
 
 	async function startPackage(packageId: string) {

@@ -35,6 +35,23 @@ function seriesStem(svgs: string[]): string {
 	</div>`;
 }
 
+function matrixStem(cells: string[]): string {
+	const items = cells
+		.map(
+			(svg) => `<div class="w-[92px] h-[92px] rounded-lg border-2 ${
+				svg
+					? 'border-gray-300 bg-white'
+					: 'border-dashed border-emerald-500 bg-emerald-50'
+			} flex items-center justify-center">${
+				svg
+					? BOX_WRAP(svg, 84)
+					: '<span class="text-2xl font-extrabold text-emerald-700">?</span>'
+			}</div>`,
+		)
+		.join('');
+	return `<div class="flex flex-col items-center gap-2"><div class="grid grid-cols-3 gap-2">${items}</div><p class="text-[11px] text-gray-500">Matriks 3×3 — tentukan isi kotak bertanda tanya.</p></div>`;
+}
+
 function arrowSvg(angleDeg: number, filled: boolean, hasCircleCenter: boolean): string {
 	const fill = filled ? '#111827' : '#ffffff';
 	const innerDot = hasCircleCenter
@@ -234,110 +251,105 @@ export const TIU_FIGURAL_QUESTIONS: Array<CbtQuestionLike & { questionNumber: nu
 	{
 		questionNumber: 27,
 		subtest: 'TIU',
-		topic: 'TIU Figural — Ketidaksamaan Gambar',
+		topic: 'TIU Figural — Penalaran Matriks',
 		questionType: 'MCQ_SINGLE',
 		difficulty: 'HARD',
-		stem: 'Soal 27 (Ketidaksamaan Gambar): Dari lima gambar berikut, manakah SATU gambar yang memiliki pola hubungan berbeda dari keempat gambar lainnya?',
+		stem: 'Soal 27 (Penalaran Matriks Rotasi): Amati arah panah pada matriks 3×3 berikut. Setiap baris bergerak 45° searah jarum jam dari kiri ke kanan. Tentukan gambar yang tepat untuk kotak bertanda tanya!',
+		stemSvg: matrixStem([
+			arrowSvg(0, true, false),
+			arrowSvg(45, true, false),
+			arrowSvg(90, true, false),
+			arrowSvg(45, true, false),
+			arrowSvg(90, true, false),
+			arrowSvg(135, true, false),
+			arrowSvg(90, true, false),
+			arrowSvg(135, true, false),
+			'',
+		]),
 		options: [
-			{
-				id: 'A',
-				text: 'Gambar A',
-				svg: BOX_WRAP(`<line x1="20" y1="62" x2="60" y2="22" stroke="#111827" stroke-width="3"/><polygon points="62,20 48,22 60,34" fill="#111827"/><circle cx="64" cy="18" r="5" fill="#059669"/>`, 80),
-			},
-			{
-				id: 'B',
-				text: 'Gambar B',
-				svg: BOX_WRAP(`<line x1="20" y1="22" x2="60" y2="62" stroke="#111827" stroke-width="3"/><polygon points="62,64 60,50 48,62" fill="#111827"/><circle cx="64" cy="66" r="5" fill="#059669"/>`, 80),
-			},
-			{
-				id: 'C',
-				text: 'Gambar C',
-				svg: BOX_WRAP(`<line x1="60" y1="22" x2="20" y2="62" stroke="#111827" stroke-width="3"/><polygon points="18,64 32,62 20,50" fill="#111827"/><circle cx="16" cy="66" r="5" fill="#059669"/>`, 80),
-			},
-			{
-				id: 'D',
-				text: 'Gambar D',
-				svg: BOX_WRAP(`<line x1="18" y1="42" x2="60" y2="42" stroke="#111827" stroke-width="3"/><polygon points="66,42 52,34 52,50" fill="#111827"/><circle cx="14" cy="42" r="5" fill="#059669"/>`, 80),
-			},
-			{
-				id: 'E',
-				text: 'Gambar E',
-				svg: BOX_WRAP(`<line x1="42" y1="64" x2="42" y2="22" stroke="#111827" stroke-width="3"/><polygon points="42,16 34,30 50,30" fill="#111827"/><circle cx="42" cy="12" r="5" fill="#059669"/>`, 80),
-			},
+			{ id: 'A', text: 'Panah 135°', svg: BOX_WRAP(arrowSvg(135, true, false), 80) },
+			{ id: 'B', text: 'Panah 180°', svg: BOX_WRAP(arrowSvg(180, true, false), 80) },
+			{ id: 'C', text: 'Panah 225°', svg: BOX_WRAP(arrowSvg(225, true, false), 80) },
+			{ id: 'D', text: 'Panah 270°', svg: BOX_WRAP(arrowSvg(270, true, false), 80) },
+			{ id: 'E', text: 'Panah 90°', svg: BOX_WRAP(arrowSvg(90, true, false), 80) },
 		],
-		correctOptionId: 'D',
+		correctOptionId: 'B',
 		explanationBlocks: {
 			mainExplanation:
-				'Pada gambar A, B, C, dan E, lingkaran hijau selalu berada tepat di depan MATA panah (mengikuti arah tunjuk panah). Hanya pada Gambar D lingkaran hijau diletakkan di belakang EKOR panah.',
+				'Pada setiap baris, arah panah bertambah 45° searah jarum jam. Baris ketiga berisi 90°, 135°, sehingga sel berikutnya adalah 180°.',
 			distractorNote:
-				'Penguji sering mengecoh peserta dengan mengubah arah absolut panah (diagonal vs horizontal), padahal relasi internal elemen (lingkaran di kepala vs ekor panah) yang menentukan.',
-			quickTrick: 'Jangan tertipu orientasi absolut; cek relasi kepala panah ↔ posisi lingkaran hijau.',
+				'Opsi A mengulang sudut sebelumnya, sedangkan opsi C–E meloncat terlalu jauh dari pola +45°.',
+			quickTrick: 'Baris 3: 90° → 135° → 180°.',
 			referenceLabel: 'TIU Figural HOTS CPNS 2026',
 		},
 	},
 	{
 		questionNumber: 28,
 		subtest: 'TIU',
-		topic: 'TIU Figural — Ketidaksamaan Gambar',
+		topic: 'TIU Figural — Penalaran Matriks',
 		questionType: 'MCQ_SINGLE',
 		difficulty: 'MEDIUM',
-		stem: 'Soal 28 (Ketidaksamaan Poligon & Titik): Temukan SATU gambar yang menyimpang dari aturan kesesuaian bentuk dan jumlah elemen di dalamnya!',
+		stem: 'Soal 28 (Penalaran Matriks Poligon): Setiap gambar memuat poligon dengan jumlah titik yang sama dengan jumlah sisinya. Pola jumlah sisi bergeser membentuk Latin square. Tentukan gambar untuk kotak bertanda tanya!',
+		stemSvg: matrixStem([
+			polygonWithDots(3, 3),
+			polygonWithDots(4, 4),
+			polygonWithDots(5, 5),
+			polygonWithDots(4, 4),
+			polygonWithDots(5, 5),
+			polygonWithDots(3, 3),
+			polygonWithDots(5, 5),
+			polygonWithDots(3, 3),
+			'',
+		]),
 		options: [
-			{ id: 'A', text: 'Segitiga (3) • 3 Titik', svg: BOX_WRAP(polygonWithDots(3, 3), 80) },
-			{ id: 'B', text: 'Persegi (4) • 4 Titik', svg: BOX_WRAP(polygonWithDots(4, 4), 80) },
-			{ id: 'C', text: 'Segilima (5) • 5 Titik', svg: BOX_WRAP(polygonWithDots(5, 5), 80) },
-			{ id: 'D', text: 'Segienam (6) • 4 Titik', svg: BOX_WRAP(polygonWithDots(6, 4), 80) },
-			{ id: 'E', text: 'Belah Ketupat (4) • 4 Titik', svg: BOX_WRAP(`<polygon points="42,12 72,42 42,72 12,42" fill="#fff" stroke="#111827" stroke-width="2.8"/><circle cx="42" cy="31" r="3.4" fill="#111827"/><circle cx="31" cy="42" r="3.4" fill="#111827"/><circle cx="53" cy="42" r="3.4" fill="#111827"/><circle cx="42" cy="53" r="3.4" fill="#111827"/>`, 80) },
+			{ id: 'A', text: 'Segitiga • 3 titik', svg: BOX_WRAP(polygonWithDots(3, 3), 80) },
+			{ id: 'B', text: 'Persegi • 4 titik', svg: BOX_WRAP(polygonWithDots(4, 4), 80) },
+			{ id: 'C', text: 'Segilima • 5 titik', svg: BOX_WRAP(polygonWithDots(5, 5), 80) },
+			{ id: 'D', text: 'Segienam • 4 titik', svg: BOX_WRAP(polygonWithDots(6, 4), 80) },
+			{ id: 'E', text: 'Persegi • 5 titik', svg: BOX_WRAP(polygonWithDots(4, 5), 80) },
 		],
-		correctOptionId: 'D',
+		correctOptionId: 'B',
 		explanationBlocks: {
 			mainExplanation:
-				'Aturan konsisten pada empat gambar (A, B, C, E) adalah jumlah titik di dalam bangun selalu SAMA DENGAN jumlah sisi poligon tersebut (3 sisi = 3 titik, 4 sisi = 4 titik, 5 sisi = 5 titik). Pada Gambar D, segienam (6 sisi) hanya berisi 4 titik.',
-			distractorNote: 'Opsi E berbentuk belah ketupat, tetapi tetap bersisi 4 dengan 4 titik sehingga memenuhi aturan.',
-			quickTrick: 'Bandingkan (Jumlah Sisi Poligon) == (Jumlah Titik Dalam).',
+				'Setiap baris dan kolom memuat segitiga (3), persegi (4), dan segilima (5) tepat satu kali. Baris ketiga sudah berisi segilima dan segitiga, sehingga sel yang kosong adalah persegi dengan 4 titik.',
+			distractorNote:
+				'Opsi D memakai segienam (6 sisi) dengan 4 titik sehingga melanggar aturan jumlah titik = jumlah sisi.',
+			quickTrick: 'Lengkapi Latin square: baris 3 butuh persegi (4 sisi) dan 4 titik → B.',
 			referenceLabel: 'TIU Figural HOTS CPNS 2026',
 		},
 	},
 	{
 		questionNumber: 29,
 		subtest: 'TIU',
-		topic: 'TIU Figural — Ketidaksamaan Rotasi 2D',
+		topic: 'TIU Figural — Penalaran Matriks',
 		questionType: 'MCQ_SINGLE',
 		difficulty: 'HARD',
-		stem: 'Soal 29 (Ketidaksamaan Rotasi Bentuk L): Empat gambar berikut adalah hasil rotasi dari satu bangun yang sama, sedangkan SATU gambar adalah hasil pencerminan (terbalik). Manakah gambar yang berbeda?',
+		stem: 'Soal 29 (Penalaran Matriks Grid): Lingkaran hijau bergerak satu kolom ke kanan setiap langkah, sedangkan kotak hitam bergerak satu baris ke atas dan satu kolom ke kiri. Tentukan susunan untuk kotak bertanda tanya!',
+		stemSvg: matrixStem([
+			grid3x3Svg([0, 0], [2, 2]),
+			grid3x3Svg([1, 0], [2, 1]),
+			grid3x3Svg([2, 0], [2, 0]),
+			grid3x3Svg([0, 1], [1, 2]),
+			grid3x3Svg([1, 1], [1, 1]),
+			grid3x3Svg([2, 1], [1, 0]),
+			grid3x3Svg([0, 2], [0, 2]),
+			grid3x3Svg([1, 2], [0, 1]),
+			'',
+		]),
 		options: [
-			{
-				id: 'A',
-				text: 'Rotasi 0°',
-				svg: BOX_WRAP(`<polygon points="24,16 38,16 38,54 62,54 62,68 24,68" fill="#111827"/>`, 80),
-			},
-			{
-				id: 'B',
-				text: 'Rotasi 90° CW',
-				svg: BOX_WRAP(`<g transform="rotate(90 42 42)"><polygon points="24,16 38,16 38,54 62,54 62,68 24,68" fill="#111827"/></g>`, 80),
-			},
-			{
-				id: 'C',
-				text: 'Rotasi 180°',
-				svg: BOX_WRAP(`<g transform="rotate(180 42 42)"><polygon points="24,16 38,16 38,54 62,54 62,68 24,68" fill="#111827"/></g>`, 80),
-			},
-			{
-				id: 'D',
-				text: 'Rotasi 270° CW',
-				svg: BOX_WRAP(`<g transform="rotate(270 42 42)"><polygon points="24,16 38,16 38,54 62,54 62,68 24,68" fill="#111827"/></g>`, 80),
-			},
-			{
-				id: 'E',
-				text: 'Pencerminan',
-				svg: BOX_WRAP(`<polygon points="56,16 42,16 42,54 18,54 18,68 56,68" fill="#111827"/>`, 80),
-			},
+			{ id: 'A', text: 'Lingkaran kanan-bawah • Kotak kiri-atas', svg: BOX_WRAP(grid3x3Svg([2, 2], [0, 0]), 80) },
+			{ id: 'B', text: 'Lingkaran kanan-bawah • Kotak kanan-atas', svg: BOX_WRAP(grid3x3Svg([2, 2], [2, 0]), 80) },
+			{ id: 'C', text: 'Lingkaran kiri-bawah • Kotak kiri-atas', svg: BOX_WRAP(grid3x3Svg([0, 2], [0, 0]), 80) },
+			{ id: 'D', text: 'Lingkaran kanan-tengah • Kotak kiri-atas', svg: BOX_WRAP(grid3x3Svg([2, 1], [0, 0]), 80) },
+			{ id: 'E', text: 'Lingkaran tengah-bawah • Kotak tengah-atas', svg: BOX_WRAP(grid3x3Svg([1, 2], [1, 0]), 80) },
 		],
-		correctOptionId: 'E',
+		correctOptionId: 'A',
 		explanationBlocks: {
 			mainExplanation:
-				'Jika Anda menyusuri bangun huruf "L" asli (A) dari ujung batang panjang menuju kaki pendeknya, Anda akan berbelok 90° ke arah BERLAWANAN JARUM JAM (kiri). Pada B, C, dan D (rotasi 90°, 180°, 270°), arah belokan dari batang panjang ke kaki pendek tetap ke kiri. Hanya pada E arah belokan berubah ke kanan (hasil pencerminan).',
-			distractorNote: 'Putar kepala atau ikuti jalur dari ujung panjang ke kaki pendek.',
-			quickTrick: 'Telusuri dari ujung tangkai panjang ke kaki pendek: A–D belok kiri, E belok kanan!',
+				'Lingkaran hijau bergerak ke kanan satu kolom pada setiap langkah dan turun satu baris pada setiap baris matriks. Kotak hitam bergerak ke kiri satu kolom dan naik satu baris. Dari sel (2,1) ke sel terakhir: lingkaran menjadi kolom 3 baris 3 (kanan-bawah), kotak menjadi kolom 1 baris 1 (kiri-atas).',
+			distractorNote:
+				'Opsi B mempertahankan kotak di kanan-atas, opsi C salah posisi lingkaran, dan opsi D/E hanya menggeser satu elemen.',
+			quickTrick: 'Lingkaran +1 kolom → pojok kanan-bawah; kotak −1 baris −1 kolom → pojok kiri-atas → A.',
 			referenceLabel: 'TIU Figural HOTS CPNS 2026',
 		},
 	},

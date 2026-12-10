@@ -97,7 +97,7 @@ const TWK_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> = [
 	mcq(
 		4,
 		'TWK',
-		'Pilar Negara - Pancasila',
+		'Empat Konsensus Kebangsaan - Pancasila',
 		'Dalam penyusunan kebijakan penanganan kemiskinan ekstrem di daerah terpencil, pemerintah harus menyeimbangkan antara efisiensi anggaran dan pemenuhan hak-hak dasar warga negara. Hal ini paling selaras dengan pengamalan nilai Sila Keadilan Sosial bagi Seluruh Rakyat Indonesia, yaitu...',
 		[
 			'Memprioritaskan bantuan hanya kepada daerah yang menyumbang pendapatan daerah tertinggi.',
@@ -114,7 +114,7 @@ const TWK_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> = [
 	mcq(
 		5,
 		'TWK',
-		'Pilar Negara - UUD 1945',
+		'Empat Konsensus Kebangsaan - UUD 1945',
 		'Pembentukan Mahkamah Konstitusi (MK) melalui amandemen UUD 1945 bertujuan untuk menjaga prinsip check and balances dalam sistem ketatanegaraan Indonesia. Salah satu kewenangan utama MK yang berkaitan langsung dengan perlindungan hak konstitusional warga negara adalah...',
 		[
 			'Memutus perkara pidana yang melibatkan pejabat negara tingkat tinggi.',
@@ -216,7 +216,7 @@ const TWK_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> = [
 	mcq(
 		11,
 		'TWK',
-		'Pilar Negara - Pancasila & UUD',
+		'Empat Konsensus Kebangsaan - Pancasila & UUD',
 		'Hubungan antara Pancasila dan Pembukaan UUD 1945 secara formal yuridis bersifat...',
 		['Organik', 'Kausal organis', 'Komplementer', 'Substitutif', 'Korelatif'],
 		'B',
@@ -293,7 +293,7 @@ const TWK_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> = [
 	mcq(
 		18,
 		'TWK',
-		'Pilar Negara - Sila ke-3',
+		'Empat Konsensus Kebangsaan - Sila ke-3',
 		'Makna pengamalan Sila Ke-3 Pancasila (Persatuan Indonesia) dalam tantangan ruang era digitalisasi saat ini adalah...',
 		[
 			'Mengutamakan konsumsi produk digital luar negeri tanpa batas',
@@ -475,13 +475,19 @@ const TIU_PART1_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> =
 	mcq(
 		1,
 		'TIU',
-		'Analogi Verbal',
-		'HIPOTESA : EKSPERIMEN = ESTIMA : ...',
-		['Kalkulasi', 'Pengukuran', 'Konfirmasi', 'Observasi', 'Pembuktian'],
-		'B',
-		'Hipotesa (dugaan awal ilmiah) diuji kebenarannya melalui eksperimen; sedangkan estima (perkiraan ukuran/nilai) diuji ketepatannya melalui pengukuran langsung.',
-		'Kalkulasi adalah proses menghitung matematis, sedangkan estima lebih luas mencakup perkiraan besaran fisis yang diuji lewat pengukuran.',
-		'Cari hubungan "diuji/divalidasi ketepatannya dengan": Hipotesa -> Eksperimen :: Estima -> Pengukuran.',
+		'Penalaran Induktif',
+		'Seorang petugas layanan menemukan bahwa kepuasan warga meningkat di empat kelurahan setelah waktu tunggu dipangkas dan informasi alur layanan diperjelas. Di kelurahan kelima, waktu tunggu sudah singkat, tetapi informasi alur tidak pernah diperbarui dan kepuasan warga tidak meningkat. Simpulan induktif yang paling berpeluang benar adalah ...',
+		[
+			'Semua kelurahan yang memperpendek waktu tunggu pasti akan mencapai kepuasan maksimal.',
+			'Waktu tunggu singkat selalu cukup untuk meningkatkan kepuasan warga.',
+			'Kepuasan warga cenderung meningkat bila waktu tunggu singkat disertai informasi alur layanan yang jelas.',
+			'Informasi alur layanan tidak memiliki pengaruh terhadap kepuasan warga.',
+			'Kelurahan kelima sengaja mengabaikan kebutuhan warganya.',
+		],
+		'C',
+		'Pola dari empat kasus menunjukkan kombinasi waktu tunggu singkat dan informasi alur yang jelas berhubungan dengan kepuasan. Kasus kelima menjadi pembanding: waktu tunggu singkat tanpa informasi yang jelas tidak cukup. Simpulan yang paling hati-hati adalah kecenderungan, bukan kepastian mutlak.',
+		'Opsi A dan B terlalu absolut; opsi D bertentangan dengan kasus kelima; opsi E melompat ke motif yang tidak diketahui.',
+		'Cari simpulan yang mempertahankan pola dan memperhitungkan kasus pengecualian, bukan generalisasi "semua/pasti".',
 	),
 	mcq(
 		2,
@@ -569,13 +575,19 @@ const TIU_PART1_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> =
 	mcq(
 		9,
 		'TIU',
-		'Analogi Keilmuan',
-		'KARTOGRAFI : PETA = GERONTOLOGI : ...',
-		['Tulang', 'Lansia', 'Batuan', 'Sel', 'Cuaca'],
-		'B',
-		'Kartografi adalah ilmu yang mempelajari pembuatan peta; Gerontologi adalah ilmu yang mempelajari proses penuaan dan masalah lanjut usia (lansia).',
-		'Ilmu tulang = Osteologi; batuan = Petrologi; sel = Sitologi; cuaca = Meteorologi.',
-		'Pola "Ilmu : Objek Kajiannya".',
+		'Penalaran Induktif',
+		'Data empat puskesmas menunjukkan: puskesmas A dan B menerapkan pencatatan digital sekaligus audit berkala, dan kesalahan rekam medis turun drastis. Puskesmas C hanya menerapkan pencatatan digital, sedangkan D hanya audit berkala; keduanya mengalami penurunan kecil. Generalisasi induktif yang paling tepat adalah ...',
+		[
+			'Pencatatan digital saja selalu menurunkan kesalahan rekam medis paling besar.',
+			'Audit berkala tidak pernah bermanfaat tanpa pencatatan digital.',
+			'Kombinasi pencatatan digital dan audit berkala paling konsisten menurunkan kesalahan rekam medis.',
+			'Kesalahan rekam medis tidak dapat dikendalikan oleh intervensi apa pun.',
+			'Puskesmas C dan D sebaiknya berhenti melakukan transformasi digital.',
+		],
+		'C',
+		'Kasus A dan B menunjukkan hasil terbaik ketika dua intervensi dijalankan bersama. Kasus C dan D yang hanya memakai satu intervensi menunjukkan perbaikan lebih kecil. Generalisasi yang didukung data adalah keunggulan kombinasi, bukan klaim bahwa satu intervensi tidak berguna sama sekali.',
+		'Opsi A mengabaikan hasil C; opsi B terlalu absolut; opsi D dan E tidak didukung data.',
+		'Bandingkan kelompok yang memakai satu intervensi dengan kelompok yang memakai keduanya.',
 	),
 	mcq(
 		10,
@@ -674,13 +686,19 @@ const TIU_PART1_QUESTIONS: Array<CbtQuestionLike & { questionNumber: number }> =
 	mcq(
 		18,
 		'TIU',
-		'Analogi Alat & Objek',
-		'TELESKOP : BINTANG = MIKROSKOP : ...',
-		['Kuman', 'Lautan', 'Udara', 'Planet', 'Galaksi'],
-		'A',
-		'Teleskop adalah alat bantu optik untuk mengamati objek sangat jauh berukuran besar seperti bintang; mikroskop adalah alat bantu optik untuk mengamati objek mikroskopis seperti kuman/bakteri.',
-		'Planet dan galaksi tetap diamati melalui teleskop, bukan mikroskop.',
-		'Alat Optik : Objek Pengamatan Spesifiknya.',
+		'Penalaran Induktif',
+		'Empat tim ASN menghadapi aplikasi kerja baru. Tim yang mengikuti pelatihan intensif dan menyusun panduan singkat berhasil beradaptasi dengan sedikit kesalahan input. Tim yang hanya membaca pengumuman, atau hanya bertanya kepada rekan tanpa latihan terstruktur, masih banyak melakukan kesalahan. Prinsip umum yang paling didukung pola tersebut adalah ...',
+		[
+			'Pelatihan formal tidak diperlukan selama ada pengumuman resmi.',
+			'Adaptasi TIK paling efektif bila pelatihan disertai panduan kerja yang dapat dirujuk kembali.',
+			'Semua ASN akan menolak setiap perubahan aplikasi kerja.',
+			'Membaca pengumuman lebih efektif daripada mengikuti pelatihan.',
+			'Kesalahan input hanya disebabkan oleh perangkat yang rusak.',
+		],
+		'B',
+		'Pola lintas tim menunjukkan pelatihan terstruktur plus panduan rujukan menghasilkan adaptasi terbaik. Membaca pengumuman atau bertanya tanpa latihan tidak cukup. Simpulan yang sah adalah kecenderungan kombinasi tersebut, bukan generalisasi bahwa semua ASN menolak perubahan.',
+		'Opsi A, C, D, dan E bertentangan dengan data atau melompat ke sebab yang tidak diamati.',
+		'Cari faktor yang konsisten muncul pada tim paling berhasil, lalu bandingkan dengan tim yang kurang berhasil.',
 	),
 	mcq(
 		19,
@@ -743,7 +761,7 @@ export const CPNS_2026_HOTS_FULL_SET: FullCpnsPackageSpec = {
 	code: 'CPNS-HOTS-2026-FULL',
 	title: 'Simulasi Akbar SKD CPNS 2026 (Standar HOTS + TIU Figural • 110 Soal)',
 	description:
-		'Paket lengkap sesuai standar BKN 110 soal: 30 TWK, 35 TIU (termasuk 12 Soal Figural Spasial SVG), dan 45 TKP skenario dilematis dengan pembahasan lengkap per opsi serta pembobotan nilai 1–5.',
+		'Paket lengkap sesuai KepmenPANRB No. 674 Tahun 2026: 110 soal (30 TWK, 35 TIU, 45 TKP) dalam 100 menit. Mencakup TWK studi kasus Empat Konsensus Kebangsaan, TIU penalaran induktif & matriks figural SVG, serta TKP enam aspek perilaku dengan pembobotan 1–5. Passing grade TWK 65, TIU 80, TKP 166, total 311.',
 	durationSeconds: 6000, // 100 menit Global Pool
 	passingGrades: {
 		TWK: 65,

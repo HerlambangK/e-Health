@@ -15,6 +15,7 @@ export interface ICbtPackage extends Document {
 		durationSeconds?: number;
 	}>;
 	passingGrades: Record<string, number>;
+	contentHash?: string;
 	questionIds: Schema.Types.ObjectId[];
 	antiCheatMaxViolations: number;
 	isPublished: boolean;
@@ -52,6 +53,7 @@ const cbtPackageSchema = new Schema<ICbtPackage>(
 			type: Schema.Types.Mixed,
 			default: { TWK: 65, TIU: 80, TKP: 166 },
 		},
+		contentHash: { type: String, default: '', index: true },
 		questionIds: [{ type: Schema.Types.ObjectId, ref: 'CbtQuestion' }],
 		antiCheatMaxViolations: { type: Number, default: 3 },
 		isPublished: { type: Boolean, default: true, index: true },

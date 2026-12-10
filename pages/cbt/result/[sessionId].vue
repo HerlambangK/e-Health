@@ -43,8 +43,13 @@
 
 			<div class="p-4 rounded-xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 space-y-1">
 				<p class="text-xs text-gray-500">Total Skor</p>
-				<p class="text-2xl font-bold font-mono text-gray-900 dark:text-white">{{ scorecard.totalScore }}</p>
-				<p class="text-[11px] text-gray-400">{{ scorecard.answeredCount }} / {{ scorecard.totalQuestions }} dijawab</p>
+				<p class="text-2xl font-bold font-mono text-gray-900 dark:text-white">
+					{{ scorecard.totalScore }} <span class="text-sm text-gray-400">/ 550</span>
+				</p>
+				<p class="text-[11px] text-gray-400">
+					PG total: <strong class="text-gray-600 dark:text-gray-200">311</strong> •
+					{{ scorecard.answeredCount }} / {{ scorecard.totalQuestions }} dijawab
+				</p>
 			</div>
 
 			<div class="p-4 rounded-xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 space-y-1">
@@ -69,6 +74,74 @@
 					{{ scorecard.tkpScore }}
 				</p>
 				<p class="text-[11px] text-gray-400">PG: {{ scorecard.passingGradesUsed?.TKP ?? '-' }}</p>
+			</div>
+		</div>
+
+		<!-- Official SKD CPNS 2026 Passing Grade -->
+		<div
+			v-if="scorecard && cat2026General"
+			class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 space-y-4"
+		>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<h3 class="text-sm font-bold text-gray-900 dark:text-white">
+						Ambang Batas Resmi SKD CPNS 2026
+					</h3>
+					<p class="text-[11px] text-gray-500">
+						{{ REGULATION }} • 110 soal • 100 menit • skor maksimal 550
+					</p>
+				</div>
+				<UBadge :color="cat2026General.passed ? 'emerald' : 'red'" variant="solid" size="sm">
+					{{ cat2026General.passed ? 'MEMENUHI AMBANG BATAS UMUM' : 'BELUM MEMENUHI AMBANG BATAS UMUM' }}
+				</UBadge>
+			</div>
+
+			<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+				<div
+					v-for="sub in cat2026General.subtests"
+					:key="sub.key"
+					class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40"
+				>
+					<p class="text-gray-500">{{ sub.key }} • PG {{ sub.passingGrade }}</p>
+					<p class="text-xl font-bold font-mono" :class="sub.passed ? 'text-emerald-600' : 'text-red-500'">
+						{{ sub.score }}
+					</p>
+					<p class="text-[11px] text-gray-400">
+						{{ sub.passed ? 'Lolos subtes' : `Kurang ${sub.missing} poin` }}
+					</p>
+				</div>
+				<div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40">
+					<p class="text-gray-500">Total • PG 311</p>
+					<p class="text-xl font-bold font-mono" :class="cat2026General.totalPassed ? 'text-emerald-600' : 'text-red-500'">
+						{{ cat2026General.totalScore }}
+					</p>
+					<p class="text-[11px] text-gray-400">
+						{{ cat2026General.totalPassed ? 'Lolos kumulatif' : `Kurang ${cat2026General.missingTotal} poin` }}
+					</p>
+				</div>
+			</div>
+
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+				<div
+					v-for="rule in cat2026Special"
+					:key="rule.jalur"
+					class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 space-y-1"
+				>
+					<div class="flex items-center justify-between gap-2">
+						<span class="font-semibold text-gray-800 dark:text-gray-200">{{ rule.label }}</span>
+						<UBadge :color="rule.passed ? 'emerald' : 'gray'" variant="subtle" size="xs">
+							{{ rule.passed ? 'Memenuhi' : 'Belum' }}
+						</UBadge>
+					</div>
+					<p class="text-gray-500">
+						Minimal total <strong>{{ rule.minTotalScore }}</strong> dan TIU
+						<strong>{{ rule.minTiuScore }}</strong>. Skor Anda: total
+						<strong>{{ rule.totalScore }}</strong>, TIU <strong>{{ rule.tiuScore }}</strong>.
+					</p>
+					<p class="text-[11px]" :class="rule.passed ? 'text-emerald-600' : 'text-amber-600'">
+						{{ rule.note }}
+					</p>
+				</div>
 			</div>
 		</div>
 
@@ -342,6 +415,12 @@
 </template>
 
 <script setup lang="ts">
+	import {
+		CAT_2026_REGULATION,
+		CAT_2026_SPECIAL_JALUR,
+		evaluateCat2026,
+	} from '~/utils/cat-cpns-2026';
+
 	useHead({ title: 'Scorecard & Pembahasan CBT - e-Health' });
 
 	const route = useRoute();
@@ -365,6 +444,51 @@
 	const scorecard = computed(() => resultData.value?.scorecard || null);
 	const ranking = computed(() => resultData.value?.ranking || null);
 	const weakQuestionCount = computed(() => scorecard.value?.weakQuestionIds?.length || 0);
+
+	const REGULATION = CAT_2026_REGULATION;
+
+	const cat2026General = computed(() => {
+		if (!scorecard.value) return null;
+		return evaluateCat2026({
+			twk: scorecard.value.twkScore,
+			tiu: scorecard.value.tiuScore,
+			tkp: scorecard.value.tkpScore,
+		});
+	});
+
+	const cat2026Special = computed(() => {
+		if (!scorecard.value) return [];
+		return CAT_2026_SPECIAL_JALUR.map((rule) => {
+			const evaluation = evaluateCat2026(
+				{
+					twk: scorecard.value.twkScore,
+					tiu: scorecard.value.tiuScore,
+					tkp: scorecard.value.tkpScore,
+				},
+				rule.key,
+			);
+			const note = evaluation.passed
+				? 'Skor memenuhi syarat jalur ini.'
+				: [
+						evaluation.missingTotal > 0
+							? `kurang ${evaluation.missingTotal} poin kumulatif`
+							: '',
+						evaluation.missingTiu > 0
+							? `kurang ${evaluation.missingTiu} poin TIU`
+							: '',
+					]
+						.filter(Boolean)
+						.join(' dan ');
+			return {
+				...rule,
+				jalur: rule.key,
+				passed: evaluation.passed,
+				totalScore: evaluation.totalScore,
+				tiuScore: scorecard.value.tiuScore,
+				note: note || 'Syarat jalur khusus terpenuhi.',
+			};
+		});
+	});
 
 	const filterOptions = [
 		{ label: 'Semua', value: 'all' },
