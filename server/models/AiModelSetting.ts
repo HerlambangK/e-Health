@@ -10,6 +10,9 @@ export interface IAiModelSetting extends Document {
 	cocoModelBase: 'mobilenet_v2' | 'lite_mobilenet_v2';
 	excludePersonInObjectMode: boolean;
 	objectThreshold: number;
+	ocrMinConfidence: number;
+	ocrIntervalMs: number;
+	ocrLanguages: string;
 	absenceTimeoutMs: number;
 	dummyObjectsSeeded?: boolean;
 	customModelLabel: string;
@@ -36,9 +39,15 @@ const aiModelSettingSchema = new Schema<IAiModelSetting>(
 		},
 		excludePersonInObjectMode: { type: Boolean, default: true },
 		objectThreshold: { type: Number, default: 0.78, min: 0.5, max: 0.98 },
+		ocrMinConfidence: { type: Number, default: 58, min: 20, max: 95 },
+		ocrIntervalMs: { type: Number, default: 1200, min: 500, max: 10000 },
+		ocrLanguages: { type: String, default: 'eng+ind', trim: true },
 		absenceTimeoutMs: { type: Number, default: 2500, min: 1000, max: 30000 },
 		dummyObjectsSeeded: { type: Boolean, default: false },
-		customModelLabel: { type: String, default: 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2' },
+		customModelLabel: {
+			type: String,
+			default: 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2 + Tesseract OCR',
+		},
 		customModelNotes: { type: String, default: '' },
 	},
 	{

@@ -100,7 +100,7 @@
 				/>
 
 				<canvas
-					v-show="hasLocalStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value)"
+					v-show="hasLocalStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value || ai.aiTextEnabled.value)"
 					ref="camOverlayCanvasRef"
 					class="absolute inset-0 z-10 w-full h-full object-contain pointer-events-none"
 				/>
@@ -134,7 +134,7 @@
 			</section>
 
 			<!-- AI Detection ON/OFF Switches right on /cam -->
-			<section class="grid grid-cols-2 gap-2.5">
+			<section class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
 				<button
 					type="button"
 					class="py-3 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all"
@@ -154,18 +154,29 @@
 					<UIcon name="i-heroicons-cube" class="w-4 h-4 shrink-0" />
 					<span>AI Benda: {{ ai.loadingObjectModel.value ? 'Loading...' : ai.aiObjectEnabled.value ? 'ON' : 'OFF' }}</span>
 				</button>
+
+				<button
+					type="button"
+					class="py-3 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all"
+					:class="ai.aiTextEnabled.value ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-lg shadow-amber-500/10' : 'bg-[#0f172a] border-slate-800 text-slate-300 hover:bg-slate-800'"
+					@click="ai.toggleAiText"
+				>
+					<UIcon name="i-heroicons-document-text" class="w-4 h-4 shrink-0" />
+					<span>AI Teks/OCR: {{ ai.loadingTextModel.value ? `Loading ${ai.textModelProgress.value}%` : ai.aiTextEnabled.value ? 'ON' : 'OFF' }}</span>
+				</button>
 			</section>
 
 			<!-- Live AI Detection Summary Chips on /cam -->
 			<section
-				v-if="ai.aiFaceEnabled.value || ai.aiObjectEnabled.value"
+				v-if="ai.aiFaceEnabled.value || ai.aiObjectEnabled.value || ai.aiTextEnabled.value"
 				class="bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs"
 			>
 				<div class="flex items-center justify-between">
 					<span class="font-bold text-slate-200">Deteksi AI Live (/cam):</span>
 					<span class="text-[11px] font-mono text-slate-400">
 						Wajah: <strong class="text-emerald-400">{{ ai.detectedFacesList.value.length }}</strong> •
-						Benda: <strong class="text-cyan-400">{{ ai.detectedObjectsList.value.length }}</strong>
+						Benda: <strong class="text-cyan-400">{{ ai.detectedObjectsList.value.length }}</strong> •
+						Teks: <strong class="text-amber-400">{{ ai.detectedTextList.value.length }}</strong>
 					</span>
 				</div>
 				<div class="flex flex-wrap gap-1.5">
@@ -184,8 +195,8 @@
 					>
 						{{ obj.displayLabel }} ({{ obj.score }}%)
 					</span>
-					<span v-if="!ai.detectedFacesList.value.length && !ai.detectedObjectsList.value.length" class="text-slate-500">
-						Arahkan kamera ke wajah atau benda...
+					<span v-if="!ai.detectedFacesList.value.length && !ai.detectedObjectsList.value.length && !ai.detectedTextList.value.length" class="text-slate-500">
+						Arahkan kamera ke wajah, benda, atau teks...
 					</span>
 				</div>
 
@@ -206,16 +217,57 @@
 				</div>
 			</section>
 
+			<!-- Live OCR Text Detection Panel /cam -->
+			<section
+				v-if="ai.aiTextEnabled.value"
+				class="bg-[#0f172a] border border-amber-500/30 rounded-2xl p-3.5 space-y-2 text-xs"
+			>
+				<div class="flex items-center justify-between">
+					<span class="font-bold text-amber-300 flex items-center gap-1.5">
+						<UIcon name="i-heroicons-document-text" class="w-4 h-4" />
+						Teks Terbaca di Depan Kamera:
+					</span>
+					<span class="text-[11px] font-mono text-slate-400">
+						{{ ai.detectedTextList.value.length }} baris
+						<span v-if="ai.ocrBusy.value" class="text-amber-400 animate-pulse">• memindai...</span>
+					</span>
+				</div>
+
+				<p v-if="ai.loadingTextModel.value" class="text-[11px] text-amber-200/90">
+					Menyiapkan mesin OCR Tesseract ({{ ai.textModelProgress.value }}%) — {{ ai.textModelStatus.value || 'mengunduh data bahasa...' }}
+				</p>
+
+				<div class="flex flex-wrap gap-1.5">
+					<span
+						v-for="(t, idx) in ai.detectedTextList.value"
+						:key="`ct_${idx}`"
+						class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 font-medium max-w-full truncate"
+						:title="t.text"
+					>
+						{{ t.text }} <span class="text-amber-400/80 text-[10px]">({{ t.confidence }}%)</span>
+					</span>
+					<span v-if="!ai.detectedTextList.value.length && !ai.loadingTextModel.value" class="text-slate-500">
+						Arahkan kamera ke tulisan, label, atau dokumen...
+					</span>
+				</div>
+
+				<p v-if="ai.detectedTextFullText.value" class="text-[11px] text-slate-400 leading-relaxed line-clamp-3">
+					<span class="text-slate-500">Teks lengkap: </span>{{ ai.detectedTextFullText.value }}
+				</p>
+			</section>
+
 			<!-- Face & Object Model Training Panel right on /cam -->
 			<DroidcamFaceTrainingPanel
 				:profiles="ai.trainedProfiles.value"
 				:object-profiles="ai.trainedObjectProfiles.value"
 				:busy="ai.trainingBusy.value"
 				:stream-ready="hasLocalStream"
+				allow-upload
 				@capture-train="(p, done) => ai.captureAndTrainFromStream(p.label, p.roleTag).then(done)"
 				@upload-train="(p, done) => ai.trainFromUploadedFile(p.label, p.roleTag, p.file).then(done)"
 				@delete-profile="ai.deleteTrainedFace"
 				@capture-train-object="(p, done) => ai.captureAndTrainObjectFromStream(p.label, p.categoryTag).then(done)"
+				@upload-object="(p, done) => ai.trainObjectFromUploadedFile(p.label, p.categoryTag, '', p.file).then(done)"
 				@delete-object="ai.deleteTrainedObject"
 			/>
 

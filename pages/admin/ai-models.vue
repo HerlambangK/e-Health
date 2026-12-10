@@ -12,7 +12,7 @@
 						AI Model Training Dashboard (Wajah &amp; Benda)
 					</h1>
 					<p class="text-xs sm:text-sm text-gray-500">
-						Kelola dataset &amp; akurasi model wajah (SSD MobileNetV1 + 68-Landmark) serta model benda (COCO-SSD MobileNetV2 + Custom Embedding) untuk <code class="font-mono">/cam</code> dan <code class="font-mono">/view</code>.
+						Kelola dataset &amp; akurasi model wajah (SSD MobileNetV1 + 68-Landmark), model benda (COCO-SSD MobileNetV2 + Custom Embedding), serta deteksi teks (Tesseract OCR) untuk <code class="font-mono">/cam</code> dan <code class="font-mono">/view</code>.
 					</p>
 				</div>
 			</div>
@@ -172,8 +172,27 @@
 						<div class="flex flex-wrap items-center gap-3">
 							<label class="px-4 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-2">
 								<UIcon name="i-heroicons-arrow-up-tray" class="w-4 h-4" />
-								<span>{{ trainingBusy ? 'Mengekstrak Fitur Benda...' : 'Upload Foto Benda (.jpg / .png)' }}</span>
-								<input type="file" accept="image/*" class="hidden" :disabled="trainingBusy" @change="handleUploadObjectPhoto" />
+								<span>{{ trainingBusy ? 'Mengekstrak Fitur Benda...' : 'Upload Foto Benda (bisa banyak foto)' }}</span>
+								<input
+									type="file"
+									accept="image/*"
+									multiple
+									class="hidden"
+									:disabled="trainingBusy"
+									@change="handleUploadObjectPhoto"
+								/>
+							</label>
+
+							<label class="px-4 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 border border-gray-200 dark:border-gray-700">
+								<UIcon name="i-heroicons-document-arrow-up" class="w-4 h-4" />
+								<span>Import Model Benda JSON</span>
+								<input
+									type="file"
+									accept=".json,application/json"
+									class="hidden"
+									:disabled="trainingBusy"
+									@change="handleImportObjectJson"
+								/>
 							</label>
 
 							<UButton
@@ -198,6 +217,11 @@
 								Export Model Benda JSON
 							</UButton>
 						</div>
+
+						<p class="text-[11px] text-gray-400 leading-relaxed">
+							Data training = foto benda (semakin banyak sudut/pencahayaan, semakin akurat).
+							Model hasil training dapat di-export sebagai JSON lalu di-import kembali di perangkat lain.
+						</p>
 					</div>
 
 					<div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 space-y-3">
@@ -331,6 +355,40 @@
 							<input v-model="configForm.excludePersonInObjectMode" type="checkbox" class="rounded" />
 						</label>
 
+						<div class="pt-2 border-t border-gray-100 dark:border-gray-800 space-y-3">
+							<p class="text-[11px] font-bold text-gray-700 dark:text-gray-300">
+								Deteksi Teks (OCR Tesseract)
+							</p>
+
+							<div>
+								<label class="text-gray-500 block mb-1">Bahasa OCR</label>
+								<USelect
+									v-model="configForm.ocrLanguages"
+									size="xs"
+									:options="[
+										{ label: 'Indonesia + Inggris (Rekomendasi)', value: 'eng+ind' },
+										{ label: 'Indonesia saja', value: 'ind' },
+										{ label: 'Inggris saja', value: 'eng' },
+									]"
+								/>
+							</div>
+
+							<div>
+								<label class="text-gray-500 block mb-1">
+									Min Confidence Teks: <strong>{{ configForm.ocrMinConfidence }}%</strong>
+								</label>
+								<input v-model.number="configForm.ocrMinConfidence" type="range" min="30" max="90" step="1" class="w-full" />
+							</div>
+
+							<div>
+								<label class="text-gray-500 block mb-1">
+									Interval Scan OCR: <strong>{{ (configForm.ocrIntervalMs / 1000).toFixed(1) }} detik</strong>
+								</label>
+								<input v-model.number="configForm.ocrIntervalMs" type="range" min="500" max="5000" step="250" class="w-full" />
+								<p class="text-[11px] text-gray-400">Scan lebih cepat = lebih responsif, tetapi lebih berat di perangkat.</p>
+							</div>
+						</div>
+
 						<div>
 							<label class="text-gray-500 block mb-1">
 								Batas Alert Meninggalkan Kamera: <strong>{{ (configForm.absenceTimeoutMs / 1000).toFixed(1) }} detik</strong>
@@ -386,7 +444,7 @@
 	];
 
 	const configForm = reactive({
-		customModelLabel: 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2',
+		customModelLabel: 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2 + Tesseract OCR',
 		faceThreshold: 0.5,
 		detectorInputSize: 416,
 		minScore: 0.55,
@@ -395,6 +453,9 @@
 		cocoModelBase: 'mobilenet_v2',
 		excludePersonInObjectMode: true,
 		objectThreshold: 0.78,
+		ocrMinConfidence: 58,
+		ocrIntervalMs: 1200,
+		ocrLanguages: 'eng+ind',
 		absenceTimeoutMs: 2500,
 	});
 
@@ -478,62 +539,88 @@
 
 	async function handleUploadObjectPhoto(ev: Event) {
 		const input = ev.target as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
+		const files = Array.from(input.files || []);
+		if (!files.length) return;
 		if (!objectForm.label.trim()) {
 			toast.add({ title: 'Isi Nama Benda terlebih dahulu', color: 'amber' });
 			input.value = '';
 			return;
 		}
 		trainingBusy.value = true;
+		let successCount = 0;
 		try {
 			const fapi = await ensureFaceModels();
-			const img: HTMLImageElement = await fapi.bufferToImage(file);
-			let targetBox: { x: number; y: number; width: number; height: number } | undefined;
+			const label = objectForm.label.trim();
+			const categoryTag = objectForm.categoryTag.trim() || 'Benda / Peralatan';
 			let autoHint = objectForm.cocoClassHint;
 
-			try {
-				const model = await ensureCocoModel();
-				const preds = await model.detect(img, 5, 0.4);
-				const nonPerson = preds.filter((p: any) => String(p.class).toLowerCase() !== 'person');
-				if (nonPerson[0]) {
-					const [bx, by, bw, bh] = nonPerson[0].bbox;
-					targetBox = { x: bx, y: by, width: bw, height: bh };
-					if (!autoHint) autoHint = String(nonPerson[0].class).toLowerCase();
+			for (const file of files) {
+				try {
+					const img: HTMLImageElement = await fapi.bufferToImage(file);
+					let targetBox: { x: number; y: number; width: number; height: number } | undefined;
+
+					try {
+						const model = await ensureCocoModel();
+						const preds = await model.detect(img, 5, 0.4);
+						const nonPerson = preds.filter(
+							(p: any) => String(p.class).toLowerCase() !== 'person',
+						);
+						if (nonPerson[0]) {
+							const [bx, by, bw, bh] = nonPerson[0].bbox;
+							targetBox = { x: bx, y: by, width: bw, height: bh };
+							if (!autoHint) autoHint = String(nonPerson[0].class).toLowerCase();
+						}
+					} catch {
+						// Use central crop fallback for custom equipment
+					}
+
+					const sx = targetBox ? Math.max(0, Math.floor(targetBox.x)) : Math.floor(img.width * 0.1);
+					const sy = targetBox ? Math.max(0, Math.floor(targetBox.y)) : Math.floor(img.height * 0.1);
+					const sw = targetBox
+						? Math.max(16, Math.min(img.width - sx, Math.floor(targetBox.width)))
+						: Math.floor(img.width * 0.8);
+					const sh = targetBox
+						? Math.max(16, Math.min(img.height - sy, Math.floor(targetBox.height)))
+						: Math.floor(img.height * 0.8);
+
+					const c = document.createElement('canvas');
+					c.width = 48;
+					c.height = 48;
+					const ctx = c.getContext('2d');
+					ctx?.drawImage(img, sx, sy, sw, sh, 0, 0, 48, 48);
+					const imgData = ctx?.getImageData(0, 0, 48, 48);
+					const embedding = imgData
+						? computeObjectGridEmbeddingFromRgba(imgData.data, 48, 48)
+						: new Array(64).fill(0);
+					const thumb = c.toDataURL('image/jpeg', 0.75);
+
+					await $fetch('/api/droidcam/objects', {
+						method: 'POST',
+						body: {
+							label,
+							categoryTag,
+							cocoClassHint: autoHint,
+							embeddings: [embedding],
+							thumbnailDataUrl: thumb,
+						},
+					});
+					successCount++;
+				} catch (fileErr: any) {
+					console.warn('[AI Objects] Gagal memproses salah satu foto:', fileErr);
 				}
-			} catch {
-				// Use central crop fallback for custom equipment
 			}
 
-			const sx = targetBox ? Math.max(0, Math.floor(targetBox.x)) : Math.floor(img.width * 0.1);
-			const sy = targetBox ? Math.max(0, Math.floor(targetBox.y)) : Math.floor(img.height * 0.1);
-			const sw = targetBox ? Math.max(16, Math.min(img.width - sx, Math.floor(targetBox.width))) : Math.floor(img.width * 0.8);
-			const sh = targetBox ? Math.max(16, Math.min(img.height - sy, Math.floor(targetBox.height))) : Math.floor(img.height * 0.8);
-
-			const c = document.createElement('canvas');
-			c.width = 48;
-			c.height = 48;
-			const ctx = c.getContext('2d');
-			ctx?.drawImage(img, sx, sy, sw, sh, 0, 0, 48, 48);
-			const imgData = ctx?.getImageData(0, 0, 48, 48);
-			const embedding = imgData
-				? computeObjectGridEmbeddingFromRgba(imgData.data, 48, 48)
-				: new Array(64).fill(0);
-			const thumb = c.toDataURL('image/jpeg', 0.75);
-
-			await $fetch('/api/droidcam/objects', {
-				method: 'POST',
-				body: {
-					label: objectForm.label.trim(),
-					categoryTag: objectForm.categoryTag.trim() || 'Benda / Peralatan',
-					cocoClassHint: autoHint,
-					embeddings: [embedding],
-					thumbnailDataUrl: thumb,
-				},
-			});
-			toast.add({ title: `Model benda "${objectForm.label}" berhasil dilatih`, color: 'emerald' });
-			objectForm.label = '';
-			await loadRegistry();
+			if (successCount > 0) {
+				toast.add({
+					title: `${successCount} foto benda "${label}" berhasil dilatih`,
+					description: 'Semakin banyak sampel foto, semakin akurat pencocokan benda kustom.',
+					color: 'emerald',
+				});
+				objectForm.label = '';
+				await loadRegistry();
+			} else {
+				toast.add({ title: 'Tidak ada foto benda yang valid', color: 'amber' });
+			}
 		} catch (err: any) {
 			toast.add({ title: 'Gagal memproses foto benda', description: err?.message, color: 'red' });
 		} finally {
@@ -613,6 +700,40 @@
 		URL.revokeObjectURL(url);
 	}
 
+	async function handleImportObjectJson(ev: Event) {
+		const input = ev.target as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		trainingBusy.value = true;
+		try {
+			const raw = JSON.parse(await file.text());
+			const list = Array.isArray(raw) ? raw : [raw];
+			let count = 0;
+			for (const item of list) {
+				if (item?.label && Array.isArray(item?.embeddings) && item.embeddings.length) {
+					await $fetch('/api/droidcam/objects', {
+						method: 'POST',
+						body: {
+							label: item.label,
+							categoryTag: item.categoryTag || 'Imported Model',
+							cocoClassHint: item.cocoClassHint || '',
+							embeddings: item.embeddings,
+							thumbnailDataUrl: item.thumbnailDataUrl,
+						},
+					});
+					count++;
+				}
+			}
+			toast.add({ title: `${count} model benda diimpor`, color: 'emerald' });
+			await loadRegistry();
+		} catch (err: any) {
+			toast.add({ title: 'Format JSON model benda tidak valid', description: err?.message, color: 'red' });
+		} finally {
+			trainingBusy.value = false;
+			input.value = '';
+		}
+	}
+
 	async function saveAiConfig() {
 		savingConfig.value = true;
 		try {
@@ -628,6 +749,9 @@
 					cocoModelBase: configForm.cocoModelBase,
 					excludePersonInObjectMode: configForm.excludePersonInObjectMode,
 					objectThreshold: Number(configForm.objectThreshold),
+					ocrMinConfidence: Number(configForm.ocrMinConfidence),
+					ocrIntervalMs: Number(configForm.ocrIntervalMs),
+					ocrLanguages: configForm.ocrLanguages,
 					absenceTimeoutMs: Number(configForm.absenceTimeoutMs),
 				},
 			});

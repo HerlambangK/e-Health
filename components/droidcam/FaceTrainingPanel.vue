@@ -103,6 +103,21 @@
 				>
 					{{ busy ? 'Merekam Fitur Benda...' : 'Capture & Train Benda (3 Sampel Live)' }}
 				</button>
+
+				<label
+					v-if="allowUpload"
+					class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs text-center block cursor-pointer"
+				>
+					Atau Upload Foto Benda (bisa banyak foto)
+					<input
+						type="file"
+						accept="image/*"
+						multiple
+						class="hidden"
+						:disabled="busy"
+						@change="handleObjectFileChange"
+					/>
+				</label>
 			</div>
 
 			<div class="space-y-1.5 max-h-36 overflow-y-auto pt-2 border-t border-slate-800">
@@ -165,6 +180,11 @@
 		(e: 'upload-train', payload: { label: string; roleTag: string; file: File }, done: (ok: boolean) => void): void;
 		(e: 'delete-profile', id: string): void;
 		(e: 'capture-train-object', payload: { label: string; categoryTag: string }, done: (ok: boolean) => void): void;
+		(
+			e: 'upload-object',
+			payload: { label: string; categoryTag: string; file: File },
+			done: (ok: boolean) => void,
+		): void;
 		(e: 'delete-object', id: string): void;
 	}>();
 
@@ -206,5 +226,30 @@
 				input.value = '';
 			},
 		);
+	}
+
+	async function handleObjectFileChange(ev: Event) {
+		const input = ev.target as HTMLInputElement;
+		const files = Array.from(input.files || []);
+		if (!files.length) return;
+		const label = objectLabelInput.value;
+		const categoryTag = objectCatInput.value;
+		let successCount = 0;
+
+		for (const file of files) {
+			await new Promise<void>((resolve) => {
+				emit(
+					'upload-object',
+					{ label, categoryTag, file },
+					(ok: boolean) => {
+						if (ok) successCount++;
+						resolve();
+					},
+				);
+			});
+		}
+
+		if (successCount > 0) objectLabelInput.value = '';
+		input.value = '';
 	}
 </script>

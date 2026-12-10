@@ -48,7 +48,7 @@
 						/>
 
 						<canvas
-							v-show="hasRemoteStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value)"
+							v-show="hasRemoteStream && (ai.aiFaceEnabled.value || ai.aiObjectEnabled.value || ai.aiTextEnabled.value)"
 							ref="overlayCanvasRef"
 							class="absolute inset-0 z-10 w-full h-full object-contain pointer-events-none"
 						/>
@@ -110,6 +110,16 @@
 
 							<button
 								type="button"
+								class="px-3 py-2 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition-all"
+								:class="ai.aiTextEnabled.value ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-lg shadow-amber-500/10' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'"
+								@click="ai.toggleAiText"
+							>
+								<UIcon name="i-heroicons-document-text" class="w-4 h-4" />
+								AI Teks/OCR: {{ ai.loadingTextModel.value ? `Loading ${ai.textModelProgress.value}%` : ai.aiTextEnabled.value ? 'ON' : 'OFF' }}
+							</button>
+
+							<button
+								type="button"
 								class="px-3 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-all"
 								:class="isMirrored ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300' : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'"
 								@click="isMirrored = !isMirrored"
@@ -164,14 +174,15 @@
 
 					<!-- Live AI Detections Summary Strip -->
 					<div
-						v-if="ai.aiFaceEnabled.value || ai.aiObjectEnabled.value"
+						v-if="ai.aiFaceEnabled.value || ai.aiObjectEnabled.value || ai.aiTextEnabled.value"
 						class="bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs"
 					>
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<span class="font-bold text-slate-200">Hasil Deteksi AI Real-Time:</span>
 							<span class="text-[11px] font-mono text-slate-400">
-								Wajah Terdeteksi: <strong class="text-emerald-400">{{ ai.detectedFacesList.value.length }}</strong> •
-								Benda Terdeteksi: <strong class="text-cyan-400">{{ ai.detectedObjectsList.value.length }}</strong>
+								Wajah: <strong class="text-emerald-400">{{ ai.detectedFacesList.value.length }}</strong> •
+								Benda: <strong class="text-cyan-400">{{ ai.detectedObjectsList.value.length }}</strong> •
+								Teks: <strong class="text-amber-400">{{ ai.detectedTextList.value.length }}</strong>
 							</span>
 						</div>
 						<div class="flex flex-wrap gap-1.5">
@@ -190,10 +201,25 @@
 							>
 								{{ obj.displayLabel }} ({{ obj.score }}%)
 							</span>
-							<span v-if="!ai.detectedFacesList.value.length && !ai.detectedObjectsList.value.length" class="text-slate-500">
-								Menunggu objek/wajah masuk frame kamera...
+							<span
+								v-for="(t, idx) in ai.detectedTextList.value"
+								:key="`t_${idx}`"
+								class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 font-medium max-w-full truncate"
+								:title="t.text"
+							>
+								{{ t.text }} <span class="text-amber-400/80 text-[10px]">({{ t.confidence }}%)</span>
+							</span>
+							<span v-if="!ai.detectedFacesList.value.length && !ai.detectedObjectsList.value.length && !ai.detectedTextList.value.length" class="text-slate-500">
+								Menunggu objek/wajah/teks masuk frame kamera...
 							</span>
 						</div>
+
+						<p v-if="ai.aiTextEnabled.value && ai.loadingTextModel.value" class="text-[11px] text-amber-200/90">
+							Menyiapkan OCR Tesseract ({{ ai.textModelProgress.value }}%) — {{ ai.textModelStatus.value || 'mengunduh data bahasa...' }}
+						</p>
+						<p v-if="ai.aiTextEnabled.value && ai.detectedTextFullText.value" class="text-[11px] text-slate-400 leading-relaxed">
+							<span class="text-slate-500">Teks terbaca: </span>{{ ai.detectedTextFullText.value }}
+						</p>
 
 						<!-- Presence / Leaving Camera Alert -->
 						<div
@@ -265,7 +291,7 @@
 							</div>
 						</div>
 						<p class="text-[11px] text-slate-400 leading-relaxed">
-							Halaman Monitor hanya menampilkan stream dan kontrol <strong>ON/OFF AI Deteksi</strong>. Training wajah/benda dilakukan di <code class="text-emerald-400">/cam</code> atau Dashboard Admin.
+							Halaman Monitor hanya menampilkan stream dan kontrol <strong>ON/OFF AI Deteksi</strong>. Training wajah/benda dilakukan di <code class="text-emerald-400">/cam</code> atau Dashboard Admin. Deteksi teks/OCR berjalan langsung di browser viewer.
 						</p>
 					</div>
 
@@ -603,7 +629,7 @@
 		}
 		ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 		ctx.restore();
-		if ((ai.aiFaceEnabled.value || ai.aiObjectEnabled.value) && overlayCanvasRef.value) {
+		if ((ai.aiFaceEnabled.value || ai.aiObjectEnabled.value || ai.aiTextEnabled.value) && overlayCanvasRef.value) {
 			ctx.drawImage(overlayCanvasRef.value, 0, 0, canvas.width, canvas.height);
 		}
 		const a = document.createElement('a');

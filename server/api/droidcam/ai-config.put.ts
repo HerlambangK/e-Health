@@ -25,8 +25,21 @@ export default defineEventHandler(async (event) => {
 			cocoModelBase: body?.cocoModelBase === 'lite_mobilenet_v2' ? 'lite_mobilenet_v2' : 'mobilenet_v2',
 			excludePersonInObjectMode: body?.excludePersonInObjectMode !== false,
 			objectThreshold: Math.min(0.98, Math.max(0.5, Number(body?.objectThreshold) || 0.78)),
+			ocrMinConfidence: Math.min(95, Math.max(20, Number(body?.ocrMinConfidence) || 58)),
+			ocrIntervalMs: Math.min(10000, Math.max(500, Number(body?.ocrIntervalMs) || 1200)),
+			ocrLanguages: (() => {
+				const allowed = ['eng', 'ind'];
+				const langs = String(body?.ocrLanguages || 'eng+ind')
+					.split('+')
+					.map((s) => s.trim().toLowerCase())
+					.filter((s) => allowed.includes(s));
+				return langs.length ? [...new Set(langs)].join('+') : 'eng+ind';
+			})(),
 			absenceTimeoutMs: Math.min(30000, Math.max(1000, Number(body?.absenceTimeoutMs) || 2500)),
-			customModelLabel: String(body?.customModelLabel || 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2').trim(),
+			customModelLabel: String(
+				body?.customModelLabel ||
+					'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2 + Tesseract OCR',
+			).trim(),
 			customModelNotes: String(body?.customModelNotes || '').trim(),
 		};
 

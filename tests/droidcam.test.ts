@@ -20,6 +20,11 @@ import {
 	interpolateTracksForFrame,
 	updateSmoothTracks,
 } from '../utils/ai-tracker';
+import {
+	enhanceRgbaForOcr,
+	filterHighAccuracyOcrLines,
+	stabilizeOcrLines,
+} from '../utils/ocr-preprocess';
 import { DUMMY_OBJECT_PRESETS } from '../server/data/droidcam-dummy-objects';
 
 describe('Web-Based DroidCam Room Registry & 1-to-1 Lock', () => {
@@ -235,5 +240,59 @@ describe('AI Face Recognition Training Matcher & Object Label Helpers', () => {
 			expect(item.embeddings.length).toBeGreaterThanOrEqual(2);
 			expect(item.embeddings.every((vec) => isValidObjectEmbedding(vec))).toBe(true);
 		}
+	});
+});
+
+describe('OCR Text Detection Helpers', () => {
+	it('enhances low-contrast RGBA frames for OCR without breaking alpha', () => {
+		const width = 8;
+		const height = 8;
+		const rgba = new Uint8ClampedArray(width * height * 4);
+		for (let i = 0; i < width * height; i++) {
+			rgba[i * 4] = 90;
+			rgba[i * 4 + 1] = 120;
+			rgba[i * 4 + 2] = 70;
+			rgba[i * 4 + 3] = 255;
+		}
+
+		enhanceRgbaForOcr(rgba, width, height);
+
+		for (let i = 0; i < width * height; i++) {
+			expect(rgba[i * 4]).toBe(rgba[i * 4 + 1]);
+			expect(rgba[i * 4 + 1]).toBe(rgba[i * 4 + 2]);
+			expect(rgba[i * 4 + 3]).toBe(255);
+		}
+	});
+
+	it('filters noisy/low-confidence OCR lines and rescales boxes back to video pixels', () => {
+		const lines = filterHighAccuracyOcrLines(
+			[
+				{ text: '  STETOSKOP  ', confidence: 88, bbox: { x0: 10, y0: 20, x1: 110, y1: 40 } },
+				{ text: '---', confidence: 92, bbox: { x0: 0, y0: 0, x1: 20, y1: 20 } },
+				{ text: 'low', confidence: 20, bbox: { x0: 0, y0: 0, x1: 20, y1: 20 } },
+			],
+			{ minConfidence: 60, scaleX: 2, scaleY: 2 },
+		);
+
+		expect(lines).toHaveLength(1);
+		expect(lines[0].text).toBe('STETOSKOP');
+		expect(lines[0].x).toBe(20);
+		expect(lines[0].y).toBe(40);
+		expect(lines[0].width).toBe(200);
+		expect(lines[0].height).toBe(40);
+	});
+
+	it('holds the last stable text for a couple of missed frames before clearing', () => {
+		const previous = [
+			{ text: 'RUANG PERIKSA 1', confidence: 90, x: 10, y: 20, width: 120, height: 30 },
+		];
+		expect(stabilizeOcrLines(previous, [], 0)).toEqual(previous);
+		expect(stabilizeOcrLines(previous, [], 2)).toEqual(previous);
+		expect(stabilizeOcrLines(previous, [], 3)).toEqual([]);
+
+		const latest = [
+			{ text: 'RUANG PERIKSA 2', confidence: 91, x: 12, y: 22, width: 118, height: 28 },
+		];
+		expect(stabilizeOcrLines(previous, latest, 1)).toEqual(latest);
 	});
 });

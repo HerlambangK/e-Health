@@ -11,6 +11,12 @@ import {
 	formatDetectedObjectLabel,
 	tightenFaceBoundingBox,
 } from '~/utils/face-recognition';
+import {
+	enhanceRgbaForOcr,
+	filterHighAccuracyOcrLines,
+	stabilizeOcrLines,
+	type DetectedTextSummary,
+} from '~/utils/ocr-preprocess';
 
 export interface DetectedFaceSummary {
 	label: string;
@@ -35,6 +41,9 @@ export interface AiModelConfig {
 	cocoModelBase?: 'mobilenet_v2' | 'lite_mobilenet_v2';
 	excludePersonInObjectMode?: boolean;
 	objectThreshold?: number;
+	ocrMinConfidence?: number;
+	ocrIntervalMs?: number;
+	ocrLanguages?: string;
 	absenceTimeoutMs?: number;
 	customModelLabel?: string;
 	customModelNotes?: string;
@@ -80,13 +89,20 @@ export function useDroidcamAiVision(options: {
 
 	const aiFaceEnabled = ref(false);
 	const aiObjectEnabled = ref(false);
+	const aiTextEnabled = ref(false);
 	const loadingFaceModel = ref(false);
 	const loadingObjectModel = ref(false);
+	const loadingTextModel = ref(false);
+	const textModelProgress = ref(0);
+	const textModelStatus = ref('');
+	const ocrBusy = ref(false);
 	const trainingBusy = ref(false);
 	const trainedProfiles = ref<any[]>([]);
 	const trainedObjectProfiles = ref<any[]>([]);
 	const detectedFacesList = ref<DetectedFaceSummary[]>([]);
 	const detectedObjectsList = ref<DetectedObjectSummary[]>([]);
+	const detectedTextList = ref<DetectedTextSummary[]>([]);
+	const detectedTextFullText = ref('');
 	const modelConfig = ref<AiModelConfig>({
 		faceThreshold: 0.5,
 		detectorInputSize: 416,
@@ -96,6 +112,9 @@ export function useDroidcamAiVision(options: {
 		cocoModelBase: 'mobilenet_v2',
 		excludePersonInObjectMode: true,
 		objectThreshold: 0.78,
+		ocrMinConfidence: 58,
+		ocrIntervalMs: 1200,
+		ocrLanguages: 'eng+ind',
 		absenceTimeoutMs: 2500,
 	});
 
@@ -110,6 +129,11 @@ export function useDroidcamAiVision(options: {
 	let faceModelsLoaded = false;
 	let cocoModel: any = null;
 	let loadedCocoBase: string | null = null;
+	let ocrWorker: any = null;
+	let loadedOcrLangs = '';
+	let textBoxes: DetectedTextSummary[] = [];
+	let textMissCount = 0;
+	let lastOcrRunAtMs = 0;
 
 	let faceTracks: SmoothedAiTrack[] = [];
 	let objectTracks: SmoothedAiTrack[] = [];
@@ -183,6 +207,33 @@ export function useDroidcamAiVision(options: {
 		}
 	}
 
+	async function ensureOcrWorker() {
+		const langs = (modelConfig.value.ocrLanguages || 'eng+ind').trim() || 'eng+ind';
+		if (ocrWorker && loadedOcrLangs === langs) return ocrWorker;
+		loadingTextModel.value = true;
+		textModelProgress.value = 0;
+		textModelStatus.value = 'Memuat model OCR...';
+		try {
+			if (ocrWorker) {
+				await ocrWorker.terminate().catch(() => {});
+				ocrWorker = null;
+			}
+			const tesseract = await import('tesseract.js');
+			ocrWorker = await tesseract.createWorker(langs, undefined, {
+				logger: (m: any) => {
+					if (typeof m?.progress === 'number') {
+						textModelProgress.value = Math.round(m.progress * 100);
+					}
+					if (m?.status) textModelStatus.value = String(m.status);
+				},
+			});
+			loadedOcrLangs = langs;
+			return ocrWorker;
+		} finally {
+			loadingTextModel.value = false;
+		}
+	}
+
 	function buildFaceDetectorOptions(fapi: any, overrideMinScore?: number) {
 		const minScore = overrideMinScore ?? Math.min(modelConfig.value.minScore ?? 0.45, 0.5);
 		if (modelConfig.value.faceDetectorEngine === 'tiny_face') {
@@ -250,6 +301,60 @@ export function useDroidcamAiVision(options: {
 				presenceStatus.value = 'NO_TARGET';
 				absenceMessage.value = `Tidak Ada Wajah / Benda Terdeteksi selama ${sec} detik.`;
 			}
+		}
+	}
+
+	async function runTextDetectionStep(video: HTMLVideoElement, now: number) {
+		if (!aiTextEnabled.value || ocrBusy.value || !ocrWorker) return;
+		const interval = modelConfig.value.ocrIntervalMs || 1200;
+		if (now - lastOcrRunAtMs < interval) return;
+		lastOcrRunAtMs = now;
+		ocrBusy.value = true;
+
+		try {
+			// Downscale large frames to keep OCR fast while retaining readable text.
+			const maxWidth = 960;
+			const scale = Math.min(1, maxWidth / video.videoWidth);
+			const w = Math.max(16, Math.round(video.videoWidth * scale));
+			const h = Math.max(16, Math.round(video.videoHeight * scale));
+
+			const ocrCanvas = document.createElement('canvas');
+			ocrCanvas.width = w;
+			ocrCanvas.height = h;
+			const ctx = ocrCanvas.getContext('2d', { willReadFrequently: true });
+			if (!ctx) return;
+
+			ctx.drawImage(video, 0, 0, w, h);
+			const imgData = ctx.getImageData(0, 0, w, h);
+			enhanceRgbaForOcr(imgData.data, w, h);
+			ctx.putImageData(imgData, 0, 0);
+
+			const { data } = await ocrWorker.recognize(ocrCanvas, {}, { text: true, blocks: true });
+			if (!aiTextEnabled.value) return;
+			const rawLines: any[] = [];
+			for (const block of (data as any)?.blocks || []) {
+				for (const para of block.paragraphs || []) {
+					for (const line of para.lines || []) rawLines.push(line);
+				}
+			}
+
+			const lines = filterHighAccuracyOcrLines(rawLines, {
+				minConfidence: modelConfig.value.ocrMinConfidence || 58,
+				scaleX: video.videoWidth / w,
+				scaleY: video.videoHeight / h,
+			});
+
+			textMissCount = lines.length ? 0 : textMissCount + 1;
+			textBoxes = stabilizeOcrLines(textBoxes, lines, textMissCount);
+			detectedTextList.value = textBoxes;
+			detectedTextFullText.value = String((data as any)?.text || '')
+				.replace(/\s+/g, ' ')
+				.trim()
+				.slice(0, 600);
+		} catch (err) {
+			console.warn('[DroidCam AI Text] OCR error:', err);
+		} finally {
+			ocrBusy.value = false;
 		}
 	}
 
@@ -332,12 +437,42 @@ export function useDroidcamAiVision(options: {
 			ctx.restore();
 		}
 
+		// OCR text overlay boxes (yellow)
+		if (aiTextEnabled.value) {
+			for (const tx of textBoxes) {
+				const drawX = mapX(tx.x, tx.width);
+				const drawY = tx.y;
+				const w = tx.width;
+				const h = tx.height;
+				const label = tx.text.length > 46 ? `${tx.text.slice(0, 46)}…` : tx.text;
+
+				ctx.save();
+				ctx.strokeStyle = '#facc15';
+				ctx.lineWidth = 1.6;
+				ctx.strokeRect(drawX, drawY, w, h);
+
+				ctx.font = 'bold 12px ui-monospace, SFMono-Regular, monospace';
+				const tw = Math.min(canvas.width - 16, ctx.measureText(label).width + 16);
+				const pillX = Math.max(0, Math.min(drawX, canvas.width - tw));
+				const pillY = Math.max(0, drawY - 22);
+				ctx.fillStyle = 'rgba(250, 204, 21, 0.92)';
+				ctx.beginPath();
+				ctx.roundRect?.(pillX, pillY, tw, 20, 5);
+				if (!ctx.roundRect) ctx.rect(pillX, pillY, tw, 20);
+				ctx.fill();
+				ctx.fillStyle = '#111827';
+				ctx.fillText(label, pillX + 6, pillY + 14);
+				ctx.restore();
+			}
+		}
+
 		// Active AI indicator chip on top-right of canvas
-		if (aiFaceEnabled.value || aiObjectEnabled.value) {
+		if (aiFaceEnabled.value || aiObjectEnabled.value || aiTextEnabled.value) {
 			ctx.save();
 			const tags = [
 				aiFaceEnabled.value ? 'AI WAJAH' : '',
 				aiObjectEnabled.value ? 'AI BENDA' : '',
+				aiTextEnabled.value ? 'AI TEKS' : '',
 			]
 				.filter(Boolean)
 				.join(' + ');
@@ -381,7 +516,7 @@ export function useDroidcamAiVision(options: {
 	function startRenderLoop() {
 		if (rafHandle !== null) return;
 		const tick = () => {
-			if (!aiFaceEnabled.value && !aiObjectEnabled.value) {
+			if (!aiFaceEnabled.value && !aiObjectEnabled.value && !aiTextEnabled.value) {
 				rafHandle = null;
 				const canvas = options.getCanvas();
 				canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
@@ -545,6 +680,11 @@ export function useDroidcamAiVision(options: {
 				objectTracks = [];
 			}
 
+			// OCR runs less frequently than the bounding-box loop so it never blocks face/object inference.
+			if (aiTextEnabled.value) {
+				void runTextDetectionStep(video, now);
+			}
+
 			updatePresenceState(now, activeLabelsForPresence);
 		} finally {
 			inferenceBusy = false;
@@ -553,7 +693,7 @@ export function useDroidcamAiVision(options: {
 
 	function scheduleInferenceLoop() {
 		if (inferenceTimer) clearTimeout(inferenceTimer);
-		if (!aiFaceEnabled.value && !aiObjectEnabled.value) {
+		if (!aiFaceEnabled.value && !aiObjectEnabled.value && !aiTextEnabled.value) {
 			resetPresenceTrackingIfIdle();
 			return;
 		}
@@ -561,7 +701,7 @@ export function useDroidcamAiVision(options: {
 		startRenderLoop();
 		const loop = async () => {
 			await runInferenceStep();
-			if (aiFaceEnabled.value || aiObjectEnabled.value) {
+			if (aiFaceEnabled.value || aiObjectEnabled.value || aiTextEnabled.value) {
 				inferenceTimer = setTimeout(loop, 140);
 			}
 		};
@@ -601,6 +741,38 @@ export function useDroidcamAiVision(options: {
 			objectTracks = [];
 			detectedObjectsList.value = [];
 			resetPresenceTrackingIfIdle();
+		}
+	}
+
+	function clearTextDetection() {
+		textBoxes = [];
+		textMissCount = 0;
+		lastOcrRunAtMs = 0;
+		detectedTextList.value = [];
+		detectedTextFullText.value = '';
+	}
+
+	async function toggleAiText() {
+		aiTextEnabled.value = !aiTextEnabled.value;
+		if (aiTextEnabled.value) {
+			try {
+				await ensureOcrWorker();
+				scheduleInferenceLoop();
+			} catch (err: any) {
+				aiTextEnabled.value = false;
+				clearTextDetection();
+				toast.add({
+					title: 'Gagal memuat model OCR Tesseract',
+					description: err?.message,
+					color: 'red',
+				});
+			}
+		} else {
+			clearTextDetection();
+			if (!aiFaceEnabled.value && !aiObjectEnabled.value) {
+				const canvas = options.getCanvas();
+				canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+			}
 		}
 	}
 
@@ -854,19 +1026,31 @@ export function useDroidcamAiVision(options: {
 		inferenceTimer = null;
 		if (rafHandle !== null) cancelAnimationFrame(rafHandle);
 		rafHandle = null;
+		if (ocrWorker) {
+			ocrWorker.terminate().catch(() => {});
+			ocrWorker = null;
+			loadedOcrLangs = '';
+		}
 		resetPresenceTrackingIfIdle();
 	}
 
 	return {
 		aiFaceEnabled,
 		aiObjectEnabled,
+		aiTextEnabled,
 		loadingFaceModel,
 		loadingObjectModel,
+		loadingTextModel,
+		textModelProgress,
+		textModelStatus,
+		ocrBusy,
 		trainingBusy,
 		trainedProfiles,
 		trainedObjectProfiles,
 		detectedFacesList,
 		detectedObjectsList,
+		detectedTextList,
+		detectedTextFullText,
 		modelConfig,
 		presenceStatus,
 		absenceAlert,
@@ -877,6 +1061,7 @@ export function useDroidcamAiVision(options: {
 		loadTrainedObjects,
 		toggleAiFace,
 		toggleAiObject,
+		toggleAiText,
 		captureAndTrainFromStream,
 		trainFromUploadedFile,
 		captureAndTrainObjectFromStream,

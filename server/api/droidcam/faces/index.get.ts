@@ -12,21 +12,26 @@ export default defineEventHandler(async (event) => {
 			ObjectProfile.find().sort({ updatedAt: -1 }).lean(),
 			AiModelSetting.findOne({ key: 'default' }).lean(),
 		]);
+		const defaultConfig = {
+			faceThreshold: 0.5,
+			detectorInputSize: 416,
+			minScore: 0.55,
+			cocoScoreThreshold: 0.55,
+			faceDetectorEngine: 'ssd_mobilenetv1',
+			cocoModelBase: 'mobilenet_v2',
+			excludePersonInObjectMode: true,
+			objectThreshold: 0.78,
+			ocrMinConfidence: 58,
+			ocrIntervalMs: 1200,
+			ocrLanguages: 'eng+ind',
+			absenceTimeoutMs: 2500,
+			customModelLabel:
+				'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2 + Tesseract OCR',
+		};
 		return sendSuccess(event, {
 			profiles,
 			objectProfiles,
-			config: config || {
-				faceThreshold: 0.5,
-				detectorInputSize: 416,
-				minScore: 0.55,
-				cocoScoreThreshold: 0.55,
-				faceDetectorEngine: 'ssd_mobilenetv1',
-				cocoModelBase: 'mobilenet_v2',
-				excludePersonInObjectMode: true,
-				objectThreshold: 0.78,
-				absenceTimeoutMs: 2500,
-				customModelLabel: 'SSD MobileNetV1 + 68-Landmark + COCO-SSD MobileNetV2',
-			},
+			config: { ...defaultConfig, ...(config || {}) },
 		});
 	} catch (err: any) {
 		return sendApiError(
