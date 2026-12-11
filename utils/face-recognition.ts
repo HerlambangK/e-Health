@@ -21,6 +21,55 @@ export function isValidFaceDescriptor(vec: unknown): vec is number[] {
 	);
 }
 
+export type FaceHeadDirection = 'depan' | 'kanan' | 'kiri';
+
+export interface FaceDirectionResult {
+	direction: FaceHeadDirection;
+	yaw: number;
+}
+
+/**
+ * Estimates whether the face looks straight, or has turned to the user's
+ * right/left. The nose offset from the eye midpoint (normalized by eye
+ * distance) is scale-invariant, so it works on downscaled detector frames.
+ */
+export function estimateHeadDirection(
+	landmarks?: Array<{ x: number; y: number }>,
+	threshold = 0.2,
+): FaceDirectionResult {
+	const straight: FaceDirectionResult = { direction: 'depan', yaw: 0 };
+	if (!landmarks || landmarks.length < 48) return straight;
+
+	const average = (start: number, end: number) => {
+		let x = 0;
+		let y = 0;
+		let count = 0;
+		for (let i = start; i <= end; i++) {
+			const point = landmarks[i];
+			if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+			x += point.x;
+			y += point.y;
+			count += 1;
+		}
+		return count > 0 ? { x: x / count, y: y / count } : null;
+	};
+
+	const leftEye = average(36, 41);
+	const rightEye = average(42, 47);
+	const nose = landmarks[30];
+	if (!leftEye || !rightEye || !nose) return straight;
+
+	const eyeDistance = Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y) || 1;
+	const eyeMidX = (leftEye.x + rightEye.x) / 2;
+	const yaw = (nose.x - eyeMidX) / eyeDistance;
+
+	// In the raw (non-mirrored) camera image, the nose moves to the image
+	// left when the user turns to their right, and vice versa.
+	if (yaw > threshold) return { direction: 'kiri', yaw };
+	if (yaw < -threshold) return { direction: 'kanan', yaw };
+	return { direction: 'depan', yaw };
+}
+
 export function euclideanDistance(a: number[], b: number[]): number {
 	if (a.length !== b.length || a.length === 0) return Infinity;
 	let sum = 0;
@@ -215,14 +264,14 @@ export function tightenFaceBoundingBox(
 	landmarks?: Array<{ x: number; y: number }>,
 ): { x: number; y: number; width: number; height: number } {
 	if (!landmarks || landmarks.length < 27) {
-		// Gentle anatomical trim if landmarks weren't supplied
+		// Gentle, symmetric anatomical trim if landmarks weren't supplied
 		const insetX = rawBox.width * 0.06;
-		const insetTop = rawBox.height * 0.04;
+		const insetY = rawBox.height * 0.05;
 		return {
 			x: rawBox.x + insetX,
-			y: rawBox.y + insetTop,
+			y: rawBox.y + insetY,
 			width: Math.max(12, rawBox.width - insetX * 2),
-			height: Math.max(12, rawBox.height - insetTop * 1.5),
+			height: Math.max(12, rawBox.height - insetY * 2),
 		};
 	}
 
@@ -247,14 +296,15 @@ export function tightenFaceBoundingBox(
 
 	const faceSpanY = Math.max(16, chinMaxY - browMinY);
 	const faceSpanX = Math.max(16, maxX - minX);
-	const padX = faceSpanX * 0.06;
-	const foreheadLift = faceSpanY * 0.28;
-	const chinPad = faceSpanY * 0.04;
+	const padX = faceSpanX * 0.08;
+	// Symmetric vertical padding keeps the box visually centered on the face
+	// (forehead and chin get the same breathing room).
+	const padY = faceSpanY * 0.16;
 
 	const x = minX - padX;
-	const y = browMinY - foreheadLift;
+	const y = browMinY - padY;
 	const width = faceSpanX + padX * 2;
-	const height = (chinMaxY + chinPad) - y;
+	const height = faceSpanY + padY * 2;
 
 	return {
 		x: Math.max(0, x),

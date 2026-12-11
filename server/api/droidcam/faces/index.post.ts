@@ -28,7 +28,8 @@ export default defineEventHandler(async (event) => {
 		const existing = await FaceProfile.findOne({ label: cleanLabel });
 
 		if (existing) {
-			const merged = [...existing.descriptors, ...validDescriptors].slice(-10);
+			// Keep enough samples for multi-angle training (depan/kanan/kiri).
+			const merged = [...existing.descriptors, ...validDescriptors].slice(-18);
 			existing.descriptors = merged;
 			existing.sampleCount = merged.length;
 			if (roleTag) existing.roleTag = String(roleTag).trim();
@@ -40,8 +41,8 @@ export default defineEventHandler(async (event) => {
 		const created = await FaceProfile.create({
 			label: cleanLabel,
 			roleTag: roleTag ? String(roleTag).trim() : 'Staf / Umum',
-			descriptors: validDescriptors.slice(0, 10),
-			sampleCount: Math.min(10, validDescriptors.length),
+			descriptors: validDescriptors.slice(0, 18),
+			sampleCount: Math.min(18, validDescriptors.length),
 			thumbnailDataUrl: typeof thumbnailDataUrl === 'string' ? thumbnailDataUrl : undefined,
 		});
 

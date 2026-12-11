@@ -15,11 +15,13 @@ import {
 	isValidFaceDescriptor,
 	isValidObjectEmbedding,
 	tightenFaceBoundingBox,
+	estimateHeadDirection,
 } from '../utils/face-recognition';
 import {
 	interpolateTracksForFrame,
 	updateSmoothTracks,
 } from '../utils/ai-tracker';
+import { computeContainRect } from '../utils/overlay-layout';
 import {
 	enhanceRgbaForOcr,
 	filterHighAccuracyOcrLines,
@@ -213,6 +215,9 @@ describe('AI Face Recognition Training Matcher & Object Label Helpers', () => {
 		expect(tight.x).toBeGreaterThan(100);
 		expect(tight.width).toBeLessThan(120);
 		expect(tight.height).toBeLessThan(150);
+		// The tight box must stay visually centered on the face.
+		expect(tight.x + tight.width / 2).toBeCloseTo((140 + 220) / 2, 5);
+		expect(tight.y + tight.height / 2).toBeCloseTo((135 + 230) / 2, 5);
 
 		const rgba = new Uint8ClampedArray(16 * 16 * 4);
 		for (let i = 0; i < 16 * 16; i++) {
@@ -230,6 +235,22 @@ describe('AI Face Recognition Training Matcher & Object Label Helpers', () => {
 		expect(objMatch.matched).toBe(true);
 		expect(objMatch.label).toBe('Botol Reagen A');
 		expect(objMatch.confidencePercent).toBeGreaterThanOrEqual(95);
+	});
+
+	it('detects left/right head turns from 68 landmarks for multi-angle training', () => {
+		const makeLandmarks = (noseX: number) => {
+			const points = Array.from({ length: 68 }, () => ({ x: 110, y: 100 }));
+			for (let i = 36; i <= 41; i++) points[i] = { x: 100, y: 100 };
+			for (let i = 42; i <= 47; i++) points[i] = { x: 120, y: 100 };
+			points[30] = { x: noseX, y: 115 };
+			return points;
+		};
+
+		expect(estimateHeadDirection(makeLandmarks(110)).direction).toBe('depan');
+		// Nose toward image left = the user turned to their right.
+		expect(estimateHeadDirection(makeLandmarks(100)).direction).toBe('kanan');
+		expect(estimateHeadDirection(makeLandmarks(120)).direction).toBe('kiri');
+		expect(estimateHeadDirection(undefined).direction).toBe('depan');
 	});
 
 	it('provides 6 valid dummy object presets with SVG preview thumbnails and 64-D embeddings', () => {
@@ -282,6 +303,21 @@ describe('OCR Text Detection Helpers', () => {
 		expect(lines[0].height).toBe(40);
 	});
 
+	it('offsets OCR boxes when only a cropped region (ROI) was recognized', () => {
+		const lines = filterHighAccuracyOcrLines(
+			[
+				{ text: 'IGD', confidence: 90, bbox: { x0: 10, y0: 8, x1: 60, y1: 28 } },
+			],
+			{ minConfidence: 60, scaleX: 2, scaleY: 2, offsetX: 120, offsetY: 240 },
+		);
+
+		expect(lines).toHaveLength(1);
+		expect(lines[0].x).toBe(140);
+		expect(lines[0].y).toBe(256);
+		expect(lines[0].width).toBe(100);
+		expect(lines[0].height).toBe(40);
+	});
+
 	it('holds the last stable text for a couple of missed frames before clearing', () => {
 		const previous = [
 			{ text: 'RUANG PERIKSA 1', confidence: 90, x: 10, y: 20, width: 120, height: 30 },
@@ -294,5 +330,32 @@ describe('OCR Text Detection Helpers', () => {
 			{ text: 'RUANG PERIKSA 2', confidence: 91, x: 12, y: 22, width: 118, height: 28 },
 		];
 		expect(stabilizeOcrLines(previous, latest, 1)).toEqual(latest);
+	});
+});
+
+describe('Overlay Layout Helpers', () => {
+	it('computes object-contain letterboxing so AI boxes stay aligned', () => {
+		// 16:9 video inside a 4:3 container -> vertical letterbox.
+		const wide = computeContainRect(640, 480, 1920, 1080);
+		expect(wide.width).toBe(640);
+		expect(wide.height).toBeCloseTo(360, 5);
+		expect(wide.x).toBe(0);
+		expect(wide.y).toBeCloseTo(60, 5);
+
+		// Portrait video inside a landscape container -> horizontal pillarbox.
+		const portrait = computeContainRect(640, 480, 1080, 1920);
+		expect(portrait.height).toBe(480);
+		expect(portrait.width).toBeCloseTo(270, 5);
+		expect(portrait.x).toBeCloseTo(185, 5);
+		expect(portrait.y).toBe(0);
+	});
+
+	it('returns an empty rect for invalid dimensions instead of producing NaN boxes', () => {
+		expect(computeContainRect(0, 480, 1920, 1080)).toEqual({
+			x: 0,
+			y: 0,
+			width: 0,
+			height: 0,
+		});
 	});
 });

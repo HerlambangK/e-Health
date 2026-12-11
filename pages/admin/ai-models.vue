@@ -385,7 +385,10 @@
 									Interval Scan OCR: <strong>{{ (configForm.ocrIntervalMs / 1000).toFixed(1) }} detik</strong>
 								</label>
 								<input v-model.number="configForm.ocrIntervalMs" type="range" min="500" max="5000" step="250" class="w-full" />
-								<p class="text-[11px] text-gray-400">Scan lebih cepat = lebih responsif, tetapi lebih berat di perangkat.</p>
+								<p class="text-[11px] text-gray-400">
+									Full-frame scan untuk menemukan teks baru. Teks yang sudah terdeteksi
+									diperbarui otomatis ±4–5x/detik dari area teks saja.
+								</p>
 							</div>
 						</div>
 

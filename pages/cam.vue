@@ -186,7 +186,7 @@
 						class="px-2.5 py-1 rounded-lg font-semibold border"
 						:class="f.matched ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300'"
 					>
-						{{ f.label }} ({{ f.matched ? `${f.confidencePercent}%` : 'Belum Dilatih' }}) {{ f.expression ? `• ${f.expression}` : '' }}
+						{{ f.label }} ({{ f.matched ? `${f.confidencePercent}%` : 'Belum Dilatih' }}) {{ f.direction && f.direction !== 'depan' ? `• hadap ${f.direction}` : '' }} {{ f.expression ? `• ${f.expression}` : '' }}
 					</span>
 					<span
 						v-for="(obj, idx) in ai.detectedObjectsList.value"
@@ -262,8 +262,9 @@
 				:object-profiles="ai.trainedObjectProfiles.value"
 				:busy="ai.trainingBusy.value"
 				:stream-ready="hasLocalStream"
+				:face-direction="ai.faceDirection.value"
 				allow-upload
-				@capture-train="(p, done) => ai.captureAndTrainFromStream(p.label, p.roleTag).then(done)"
+				@capture-train="(p, done) => ai.captureAndTrainFromStream(p.label, p.roleTag, p.pose).then(done)"
 				@upload-train="(p, done) => ai.trainFromUploadedFile(p.label, p.roleTag, p.file).then(done)"
 				@delete-profile="ai.deleteTrainedFace"
 				@capture-train-object="(p, done) => ai.captureAndTrainObjectFromStream(p.label, p.categoryTag).then(done)"

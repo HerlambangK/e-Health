@@ -45,9 +45,16 @@ export function enhanceRgbaForOcr(
 	const span = Math.max(24, maxL - minL);
 	const contrast = 1.55;
 
+	// Pre-compute a 256-entry lookup table once per frame instead of doing
+	// floating-point contrast math for every pixel on the main thread.
+	const lut = new Uint8ClampedArray(256);
+	for (let value = 0; value < 256; value++) {
+		const stretched = ((value - minL) / span) * 255;
+		lut[value] = Math.max(0, Math.min(255, Math.round((stretched - 128) * contrast + 128)));
+	}
+
 	for (let i = 0; i < totalPixels; i++) {
-		const stretched = ((lumas[i] - minL) / span) * 255;
-		const boosted = Math.max(0, Math.min(255, Math.round((stretched - 128) * contrast + 128)));
+		const boosted = lut[lumas[i]];
 		const idx = i * 4;
 		rgba[idx] = boosted;
 		rgba[idx + 1] = boosted;
@@ -66,11 +73,16 @@ export function filterHighAccuracyOcrLines(
 		minConfidence?: number;
 		scaleX?: number;
 		scaleY?: number;
+		/** Offset of the recognized crop inside the native video frame. */
+		offsetX?: number;
+		offsetY?: number;
 	},
 ): DetectedTextSummary[] {
 	const minConf = options?.minConfidence ?? 58;
 	const scaleX = options?.scaleX ?? 1;
 	const scaleY = options?.scaleY ?? 1;
+	const offsetX = options?.offsetX ?? 0;
+	const offsetY = options?.offsetY ?? 0;
 	const out: DetectedTextSummary[] = [];
 
 	for (const line of lines || []) {
@@ -84,10 +96,10 @@ export function filterHighAccuracyOcrLines(
 		const alnumCount = (cleaned.match(/[A-Za-z0-9]/g) || []).length;
 		if (alnumCount < 2) continue;
 
-		const x0 = Math.max(0, Number(line.bbox?.x0) || 0) * scaleX;
-		const y0 = Math.max(0, Number(line.bbox?.y0) || 0) * scaleY;
-		const x1 = Math.max(x0 + 8, (Number(line.bbox?.x1) || 0) * scaleX);
-		const y1 = Math.max(y0 + 8, (Number(line.bbox?.y1) || 0) * scaleY);
+		const x0 = Math.max(0, Number(line.bbox?.x0) || 0) * scaleX + offsetX;
+		const y0 = Math.max(0, Number(line.bbox?.y0) || 0) * scaleY + offsetY;
+		const x1 = Math.max(x0 + 8, (Number(line.bbox?.x1) || 0) * scaleX + offsetX);
+		const y1 = Math.max(y0 + 8, (Number(line.bbox?.y1) || 0) * scaleY + offsetY);
 
 		out.push({
 			text: cleaned,

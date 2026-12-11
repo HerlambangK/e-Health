@@ -192,7 +192,7 @@
 								class="px-2.5 py-1 rounded-lg font-semibold border"
 								:class="f.matched ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300'"
 							>
-								{{ f.label }} ({{ f.matched ? `${f.confidencePercent}%` : 'Belum Dilatih' }}) {{ f.expression ? `• ${f.expression}` : '' }}
+								{{ f.label }} ({{ f.matched ? `${f.confidencePercent}%` : 'Belum Dilatih' }}) {{ f.direction && f.direction !== 'depan' ? `• hadap ${f.direction}` : '' }} {{ f.expression ? `• ${f.expression}` : '' }}
 							</span>
 							<span
 								v-for="(obj, idx) in ai.detectedObjectsList.value"
@@ -332,6 +332,7 @@
 <script setup lang="ts">
 	import { io, type Socket } from 'socket.io-client';
 	import { useDroidcamAiVision } from '~/composables/useDroidcamAiVision';
+	import { computeContainRect } from '~/utils/overlay-layout';
 	import {
 		applyHardwareCodecPreference,
 		buildIceConfiguration,
@@ -630,7 +631,31 @@
 		ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 		ctx.restore();
 		if ((ai.aiFaceEnabled.value || ai.aiObjectEnabled.value || ai.aiTextEnabled.value) && overlayCanvasRef.value) {
-			ctx.drawImage(overlayCanvasRef.value, 0, 0, canvas.width, canvas.height);
+			const overlay = overlayCanvasRef.value;
+			// The overlay now uses a CSS-sized backing store (with letterboxing).
+			// Copy only its visible video-content area onto the native-resolution
+			// snapshot so boxes stay aligned instead of being stretched.
+			const visible = computeContainRect(
+				overlay.clientWidth,
+				overlay.clientHeight,
+				video.videoWidth,
+				video.videoHeight,
+			);
+			if (visible.width > 0 && visible.height > 0 && overlay.width > 0 && overlay.height > 0) {
+				const scaleX = overlay.width / Math.max(1, overlay.clientWidth);
+				const scaleY = overlay.height / Math.max(1, overlay.clientHeight);
+				ctx.drawImage(
+					overlay,
+					visible.x * scaleX,
+					visible.y * scaleY,
+					visible.width * scaleX,
+					visible.height * scaleY,
+					0,
+					0,
+					canvas.width,
+					canvas.height,
+				);
+			}
 		}
 		const a = document.createElement('a');
 		a.href = canvas.toDataURL('image/png');

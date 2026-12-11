@@ -37,13 +37,55 @@
 					placeholder="Kategori (Dokter / Staf / Tamu)"
 					class="w-full min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-500"
 				/>
+
+				<div class="space-y-1.5">
+					<p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">
+						Sudut Latihan (multi-angle)
+					</p>
+					<div class="grid grid-cols-3 gap-1.5">
+						<button
+							v-for="option in poseOptions"
+							:key="option.value"
+							type="button"
+							:disabled="busy"
+							class="py-1.5 rounded-lg border text-[10px] font-bold transition-all disabled:opacity-40"
+							:class="
+								pose === option.value
+									? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+									: 'bg-slate-950 border-slate-700 text-slate-400 hover:text-white'
+							"
+							@click="pose = option.value"
+						>
+							{{ option.label }}
+						</button>
+					</div>
+					<div
+						class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[10px]"
+						:class="
+							directionMatches
+								? 'bg-emerald-500/10 border-emerald-500/40'
+								: 'bg-slate-950 border-slate-800'
+						"
+					>
+						<span class="text-slate-400">Arah wajah terdeteksi</span>
+						<strong :class="directionMatches ? 'text-emerald-300' : 'text-amber-300'">
+							{{ directionLabel }}
+						</strong>
+					</div>
+					<p class="text-[10px] text-slate-500 leading-relaxed">
+						Capture 3 sampel per sudut. Ulangi untuk <strong>Depan</strong>,
+						<strong>Kanan</strong>, dan <strong>Kiri</strong> agar pengenalan wajah
+						lebih stabil dari berbagai arah.
+					</p>
+				</div>
+
 				<button
 					type="button"
 					:disabled="busy || !streamReady"
 					class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs transition-all"
 					@click="handleCaptureClick"
 				>
-					{{ busy ? 'Mengekstrak 128-D Descriptor...' : 'Capture & Train Wajah (3 Sampel Live)' }}
+					{{ busy ? 'Mengekstrak 128-D Descriptor...' : `Capture Hadap ${poseLabel} (3 Sampel Live)` }}
 				</button>
 
 				<label
@@ -163,20 +205,28 @@
 </template>
 
 <script setup lang="ts">
+	import type { FaceHeadDirection } from '~/utils/face-recognition';
+
 	interface Props {
 		profiles: any[];
 		objectProfiles?: any[];
 		busy: boolean;
 		streamReady: boolean;
 		allowUpload?: boolean;
+		faceDirection?: FaceHeadDirection | null;
 	}
-	withDefaults(defineProps<Props>(), {
+	const props = withDefaults(defineProps<Props>(), {
 		objectProfiles: () => [],
 		allowUpload: false,
+		faceDirection: null,
 	});
 
 	const emit = defineEmits<{
-		(e: 'capture-train', payload: { label: string; roleTag: string }, done: (ok: boolean) => void): void;
+		(
+			e: 'capture-train',
+			payload: { label: string; roleTag: string; pose: FaceHeadDirection },
+			done: (ok: boolean) => void,
+		): void;
 		(e: 'upload-train', payload: { label: string; roleTag: string; file: File }, done: (ok: boolean) => void): void;
 		(e: 'delete-profile', id: string): void;
 		(e: 'capture-train-object', payload: { label: string; categoryTag: string }, done: (ok: boolean) => void): void;
@@ -188,16 +238,40 @@
 		(e: 'delete-object', id: string): void;
 	}>();
 
+	const poseOptions: Array<{ value: FaceHeadDirection; label: string }> = [
+		{ value: 'depan', label: 'Hadap Depan' },
+		{ value: 'kanan', label: 'Hadap Kanan' },
+		{ value: 'kiri', label: 'Hadap Kiri' },
+	];
+
 	const mode = ref<'face' | 'object'>('face');
+	const pose = ref<FaceHeadDirection>('depan');
 	const labelInput = ref('');
 	const roleTagInput = ref('Staf / Dokter');
 	const objectLabelInput = ref('');
 	const objectCatInput = ref('Benda / Inventaris');
 
+	const poseLabel = computed(() => {
+		if (pose.value === 'kanan') return 'Kanan';
+		if (pose.value === 'kiri') return 'Kiri';
+		return 'Depan';
+	});
+
+	const directionLabel = computed(() => {
+		if (!props.faceDirection) return 'Belum terdeteksi';
+		if (props.faceDirection === 'kanan') return 'Hadap Kanan';
+		if (props.faceDirection === 'kiri') return 'Hadap Kiri';
+		return 'Hadap Depan';
+	});
+
+	const directionMatches = computed(
+		() => Boolean(props.faceDirection) && props.faceDirection === pose.value,
+	);
+
 	function handleCaptureClick() {
 		emit(
 			'capture-train',
-			{ label: labelInput.value, roleTag: roleTagInput.value },
+			{ label: labelInput.value, roleTag: roleTagInput.value, pose: pose.value },
 			(ok: boolean) => {
 				if (ok) labelInput.value = '';
 			},
